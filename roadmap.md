@@ -88,3 +88,7 @@
 - [x] Incorporar el mensaje del usuario: marca venezolana, hecha con propósito por venezolanos, con los más altos estándares de calidad, atención y precio.
 
 - [x] Mostrar Quiénes somos completo en la página principal después de Envíos, reutilizando textos y visibilidad de Ajustes; portada y página propia verificadas en computadora y teléfono sin cambiar datos reales.
+
+- [x] Preparar el despliegue fuera de Lovable: `.env.example`, `vercel.json`, `Dockerfile`, `DEPLOY.md`, Google directo sin botón de Lovable, aviso de pedido por Resend y Firecrawl directo; compilación para Vercel y servidor Node comprobadas en una copia.
+- [ ] Despliegue real fuera de Lovable — espera a que el usuario cree su backend propio, sus claves (Firecrawl, Resend, Google) y el proyecto en Vercel o AWS; la imagen Docker y las migraciones sobre un proyecto vacío no se han probado.
+

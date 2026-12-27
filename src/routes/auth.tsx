@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authDestination, customerHead } from "@/lib/customer";
+import { usesDirectSignIn } from "@/lib/hosting";
 export const Route = createFileRoute("/auth")({
   ssr: false,
   validateSearch: (s: Record<string, unknown>): { redirect?: string } =>
@@ -28,6 +29,7 @@ function AuthPage() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const direct = usesDirectSignIn();
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setPending(true);
@@ -81,10 +83,15 @@ function AuthPage() {
   const oauth = async (provider: "google" | "lovable") => {
     setPending(true);
     setError("");
+    const returnTo = `${window.location.origin}/auth${target ? `?redirect=${encodeURIComponent(authDestination(target))}` : ""}`;
     try {
-      const result = await lovable.auth.signInWithOAuth(provider, {
-        redirect_uri: `${window.location.origin}/auth${target ? `?redirect=${encodeURIComponent(authDestination(target))}` : ""}`,
-      });
+      if (direct) {
+        // The browser leaves for Google and comes back to /auth, whose beforeLoad continues to the destination.
+        const started = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnTo } });
+        if (started.error) throw started.error;
+        return;
+      }
+      const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: returnTo });
       if (result.error) throw result.error;
       const session = await supabase.auth.getSession();
       if (session.data.session) {
@@ -175,14 +182,16 @@ function AuthPage() {
             >
               Continuar con Google
             </button>
-            <button
-              type="button"
-              className={button}
-              disabled={pending}
-              onClick={() => void oauth("lovable")}
-            >
-              Continuar con Lovable
-            </button>
+            {!direct && (
+              <button
+                type="button"
+                className={button}
+                disabled={pending}
+                onClick={() => void oauth("lovable")}
+              >
+                Continuar con Lovable
+              </button>
+            )}
           </>
         )}
         <button

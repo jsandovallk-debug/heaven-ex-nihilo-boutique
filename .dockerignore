@@ -1,0 +1,14 @@
+node_modules
+.git
+.output
+.vercel
+.nitro
+.tanstack
+.oj-cache
+dist
+.env
+.env.*
+!.env.example
+*.log
+tsconfig.tsbuildinfo
+.lovable

@@ -1,5 +1,19 @@
 import { isBcvDateEffective, mayApplyBcvDate, parseBcvRate } from "./bcv";
 
+// A key issued by Firecrawl itself (fc-…) calls its API directly, as on hosting outside Lovable;
+// a Lovable connection key only works through the Lovable gateway. Mixing them fails sign-in.
+export function firecrawlTarget(firecrawlKey: string | undefined, lovableKey: string | undefined) {
+  if (!firecrawlKey) return null;
+  if (firecrawlKey.startsWith("fc-")) {
+    return { url: "https://api.firecrawl.dev/v2/scrape", headers: { Authorization: `Bearer ${firecrawlKey}` } };
+  }
+  if (!lovableKey) return null;
+  return {
+    url: "https://connector-gateway.lovable.dev/firecrawl/v2/scrape",
+    headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": firecrawlKey },
+  };
+}
+
 export async function refreshBcvRate() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // The failure notice is for admins only, so it lives outside the publicly readable settings.
@@ -10,12 +24,11 @@ export async function refreshBcvRate() {
   const checkedAt = new Date().toISOString();
   try {
     // BCV's certificate chain fails direct verification, so the page is read through the Firecrawl connection.
-    const lovableKey = process.env["LOVABLE_API_KEY"];
-    const firecrawlKey = process.env["FIRECRAWL_API_KEY"];
-    if (!lovableKey || !firecrawlKey) throw new Error("Firecrawl no está configurado.");
-    const response = await fetch("https://connector-gateway.lovable.dev/firecrawl/v2/scrape", {
+    const target = firecrawlTarget(process.env["FIRECRAWL_API_KEY"], process.env["LOVABLE_API_KEY"]);
+    if (!target) throw new Error("Firecrawl no está configurado.");
+    const response = await fetch(target.url, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": firecrawlKey },
+      headers: { "Content-Type": "application/json", ...target.headers },
       body: JSON.stringify({ url: "https://www.bcv.org.ve/", formats: ["rawHtml"], onlyMainContent: false, skipTlsVerification: true }),
       signal: AbortSignal.timeout(45_000),
     });

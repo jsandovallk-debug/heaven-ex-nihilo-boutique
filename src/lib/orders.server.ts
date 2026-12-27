@@ -1,4 +1,4 @@
-import { notifyOwner } from "@lovable.dev/email-js";
+import { sendOwnerNotice } from "./owner-notice.server";
 import { formatOrderNumber } from "./order-number";
 import type { Json } from "@/integrations/supabase/types";
 import { variantLabel } from "./product-variants";
@@ -176,7 +176,7 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
     `${order.total.toFixed(2)} ${order.currency}` +
     (settings.bsRate ? ` (${formatBs(toBolivares(order.total, settings.bsRate))})` : "");
   try {
-    await notifyOwner(
+    await sendOwnerNotice(
       {
         subject: fillText(settings.site.orders.notifySubject, { pedido: shownNumber, marca: settings.brandName }),
         text: [
@@ -197,7 +197,7 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
         ].join("\n"),
         replyTo: input.email,
       },
-      { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `order-${id}` },
+      `order-${id}`,
     );
   } catch {
     console.error("Order saved but owner notification failed");
