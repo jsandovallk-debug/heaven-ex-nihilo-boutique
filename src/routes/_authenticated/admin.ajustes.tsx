@@ -265,8 +265,9 @@ function BcvRateSection({ settings }: { settings: StoreSettings }) {
   const refresh = useMutation({
     mutationFn: () => update(),
     onSuccess: async (result) => {
-      if (result.ok) toast.success("Tasa del BCV actualizada");
-      else toast.error(result.error);
+      if (!result.ok) toast.error(result.error);
+      else if (result.applied) toast.success("Tasa del BCV actualizada");
+      else toast.success(`Consulta correcta. La tasa ${formatBs(result.rate)} entra en vigencia el ${result.valueDate.split("-").reverse().join("/")}; hasta entonces se mantiene la actual.`);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["catalog", "settings"] }),
         queryClient.invalidateQueries({ queryKey: ["admin", "settings"] }),
@@ -283,7 +284,7 @@ function BcvRateSection({ settings }: { settings: StoreSettings }) {
         {settings.bcvValueDate ? <p className="text-sm">Fecha valor BCV: {settings.bcvValueDate.split("-").reverse().join("/")}</p> : <p className="text-sm text-muted-foreground">Pendiente de la primera consulta al BCV. La tasa guardada aún no está verificada con esa fuente.</p>}
         {settings.bcvCheckedAt && <p className="text-xs text-muted-foreground">Última consulta: {new Intl.DateTimeFormat("es-VE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Caracas" }).format(new Date(settings.bcvCheckedAt))} (Venezuela)</p>}
         {settings.bcvError && <p role="alert" className="text-sm text-destructive">{settings.bcvError}</p>}
-        <p className="text-xs text-muted-foreground">Actualización automática pendiente de habilitar una conexión segura con el BCV. La fecha valor publicada puede corresponder al próximo día hábil. Si el BCV no responde, se mantiene la última tasa guardada.</p>
+        <p className="text-xs text-muted-foreground">Se consulta al BCV automáticamente cada hora. Una tasa publicada para el próximo día hábil se aplica cuando llega su fecha valor. Si el BCV no responde, se mantiene la última tasa guardada.</p>
         <div className="flex flex-wrap items-center gap-4">
           <button type="button" disabled={refresh.isPending} onClick={() => refresh.mutate()} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-foreground px-5 text-xs uppercase tracking-[0.12em] disabled:opacity-50">
             {refresh.isPending && <Loader2 className="size-4 animate-spin" />}

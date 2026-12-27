@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mayApplyBcvDate, parseBcvRate } from "@/lib/bcv";
+import { isBcvDateEffective, mayApplyBcvDate, parseBcvRate } from "@/lib/bcv";
 
 const page = (rate: string) => `<div id="euro"><strong>1.012,83000642</strong></div><div id="dolar"><span>USD</span><strong class="strong-tb"> ${rate}</strong></div>Fecha Valor: <span content="2026-12-28T00:00:00-04:00">Lunes</span>`;
 describe("tasa oficial BCV", () => {
@@ -14,5 +14,10 @@ describe("tasa oficial BCV", () => {
     expect(mayApplyBcvDate("2026-12-28", "2026-12-29")).toBe(false);
     expect(mayApplyBcvDate("2026-12-28", "2026-12-28")).toBe(true);
     expect(mayApplyBcvDate("2026-12-28", null)).toBe(true);
+  });
+  it("no aplica una tasa antes de su fecha valor en Venezuela", () => {
+    expect(isBcvDateEffective("2026-12-28", new Date("2026-12-27T05:10:00Z"))).toBe(false);
+    expect(isBcvDateEffective("2026-12-28", new Date("2026-12-28T03:59:00Z"))).toBe(false);
+    expect(isBcvDateEffective("2026-12-28", new Date("2026-12-28T04:00:00Z"))).toBe(true);
   });
 });

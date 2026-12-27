@@ -16,3 +16,8 @@ export function parseBcvRate(html: string): { rate: number; valueDate: string } 
 export function mayApplyBcvDate(nextDate: string, previousDate: string | null): boolean {
   return !previousDate || nextDate >= previousDate;
 }
+
+/** A published rate takes effect on its value date in Venezuela (UTC-4, no DST), not when it is published. */
+export function isBcvDateEffective(valueDate: string, now: Date): boolean {
+  return valueDate <= new Date(now.getTime() - 4 * 3_600_000).toISOString().slice(0, 10);
+}
