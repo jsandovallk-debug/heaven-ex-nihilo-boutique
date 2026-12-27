@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { imageUrl } from "@/lib/catalog";
 import { HowToOrder, ShippingGuide } from "@/components/StoreGuide";
-import logo from "@/assets/heaven-logo.png.asset.json";
+import { BrandLogo } from "@/components/BrandLogo";
+import { pickFeatured } from "@/lib/site-content";
 import { ArrowUpRight } from "lucide-react";
 import { WorkshopSection } from "@/components/WorkshopSection";
 import { ProductGrid } from "@/components/ProductCard";
@@ -52,26 +53,25 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { data: products } = useSuspenseQuery(productsQueryOptions);
   const settings = useSettings();
-  const featured = products[0];
+  const { hero, catalog, workshop, howToOrder, shipping } = settings.site;
+  const featured = pickFeatured(products, hero.featuredProductId);
+  const activeMethods = settings.paymentMethods.filter((method) => method.enabled).length;
+  const stats = [
+    hero.stats[0],
+    { ...hero.stats[1], value: hero.stats[1].value || settings.shippingCarrier },
+    { ...hero.stats[2], value: hero.stats[2].value || `${activeMethods} métodos` },
+  ].filter((stat) => stat.value || stat.label);
   const photo = featured?.images[0];
   return (
     <>
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 md:grid-cols-2">
         <div>
           <p className="mb-10 text-xs uppercase tracking-[0.18em] text-muted-foreground">
-            {settings.homeEyebrow || "Heaven Ex Nihilo / Colección"}
+            {settings.homeEyebrow || `${settings.brandName} / Colección`}
           </p>
-          <img
-            src={logo.url}
-            alt={settings.brandName}
-            width={526}
-            height={166}
-            className="brand-logo mb-7 w-full max-w-[460px]"
-          />
-          <h1 className="text-[clamp(2.7rem,5vw,4.6rem)] leading-[1.02]">
-            Tu estilo.
-            <br />
-            Desde cero.
+          <BrandLogo className="mb-7 w-full max-w-[460px]" />
+          <h1 className="whitespace-pre-line text-[clamp(2.7rem,5vw,4.6rem)] leading-[1.02]">
+            {hero.headline}
           </h1>
           <p className="mt-6 max-w-md text-sm leading-relaxed text-muted-foreground">
             {settings.brandTagline}
@@ -81,37 +81,27 @@ function Index() {
               to="/catalogo"
               className="inline-flex items-center gap-5 rounded-full bg-primary px-6 py-4 text-sm font-semibold text-primary-foreground"
             >
-              Armar mi pedido <ArrowUpRight className="size-4" />
+              {hero.primaryLabel} <ArrowUpRight className="size-4" />
             </Link>
             <Link
               to="/taller"
               className="rounded-full border border-border px-6 py-4 text-sm font-semibold"
             >
-              Personalizar prenda
+              {hero.secondaryLabel}
             </Link>
           </div>
-          <div className="mt-10 grid grid-cols-3 divide-x divide-border text-sm">
-            <div className="pr-3">
-              <strong className="text-lg">Al detal</strong>
-              <p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">
-                Tu selección
-              </p>
-            </div>
-            <div className="px-4">
-              <strong className="text-lg">{settings.shippingCarrier}</strong>
-              <p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">
-                Envíos
-              </p>
-            </div>
-            <div className="pl-4">
-              <strong className="text-lg">
-                {settings.paymentMethods.filter((method) => method.enabled).length} métodos
-              </strong>
-              <p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">
-                Pago local
-              </p>
-            </div>
-          </div>
+          {stats.length > 0 && (
+            <dl className="mt-10 flex divide-x divide-border text-sm">
+              {stats.map((stat, i) => (
+                <div key={i} className="min-w-0 flex-1 px-4 first:pl-0 last:pr-0">
+                  <dd className="text-lg font-bold">{stat.value}</dd>
+                  <dt className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">
+                    {stat.label}
+                  </dt>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
         {featured && photo && (
           <Link
@@ -140,11 +130,13 @@ function Index() {
       >
         <div className="mb-10 flex items-end justify-between gap-4">
           <div>
-            <p className="mb-4 text-xs uppercase tracking-[0.18em] text-muted-foreground">
-              Elige. Combina. Hazlo tuyo.
-            </p>
+            {catalog.eyebrow && (
+              <p className="mb-4 text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                {catalog.eyebrow}
+              </p>
+            )}
             <h2 className="text-5xl leading-none sm:text-7xl">
-              Catálogo
+              {catalog.title}
               <span className="ml-3 align-top text-sm tracking-normal">
                 ({products.length.toString().padStart(2, "0")})
               </span>
@@ -156,9 +148,9 @@ function Index() {
         </div>
         <ProductGrid products={products} />
       </section>
-      <WorkshopSection />
-      <HowToOrder />
-      <ShippingGuide />
+      {workshop.enabled && <WorkshopSection />}
+      {howToOrder.enabled && <HowToOrder />}
+      {shipping.enabled && <ShippingGuide />}
       {settings.homeQuote && (
         <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
           <p className="max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl">

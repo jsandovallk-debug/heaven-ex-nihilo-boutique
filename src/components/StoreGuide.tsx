@@ -2,50 +2,44 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Package, CreditCard, ShoppingBag, MessageCircle } from "lucide-react";
 import { useSettings } from "@/hooks/useSettings";
 
+const STEP_ICONS = [ShoppingBag, CreditCard, Package];
+
 export function HowToOrder({ page = false }: { page?: boolean }) {
+  const { howToOrder } = useSettings().site;
   const Heading = page ? "h1" : "h2";
   return (
     <section
       id="como-pedir"
       className="store-section mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24"
     >
-      <p className="mb-4 text-xs uppercase tracking-[0.18em] text-muted-foreground">
-        Fácil. Directo. A tu manera.
-      </p>
-      <Heading className="text-5xl leading-none sm:text-7xl">Cómo pedir</Heading>
+      {howToOrder.eyebrow && (
+        <p className="mb-4 text-xs uppercase tracking-[0.18em] text-muted-foreground">
+          {howToOrder.eyebrow}
+        </p>
+      )}
+      <Heading className="text-5xl leading-none sm:text-7xl">{howToOrder.title}</Heading>
       <div className="mt-10 grid gap-4 md:grid-cols-3">
-        {[
-          {
-            icon: ShoppingBag,
-            title: "Elige tus prendas",
-            text: "Explora el catálogo, selecciona tu talla y agrega tus favoritos al carrito.",
-          },
-          {
-            icon: CreditCard,
-            title: "Completa tu pago",
-            text: "Crea tu cuenta o inicia sesión, revisa tu pedido, completa tus datos de envío y paga por Pago Móvil, Zelle o transferencia. Adjunta el comprobante.",
-          },
-          {
-            icon: Package,
-            title: "Coordinamos tu envío",
-            text: "Tu pedido queda pendiente de revisión del pago. Consulta por WhatsApp los detalles de envío antes de pagar.",
-          },
-        ].map(({ icon: Icon, title, text }, i) => (
-          <article key={title} className="rounded-2xl border border-border p-6">
-            <div className="flex items-center justify-between">
-              <Icon className="size-6" />
-              <span className="text-xs text-muted-foreground">0{i + 1}</span>
-            </div>
-            <h3 className="mt-8 text-xl font-bold tracking-tight">{title}</h3>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{text}</p>
-          </article>
-        ))}
+        {howToOrder.steps.map(({ title, text }, i) => {
+          const Icon = STEP_ICONS[i % STEP_ICONS.length] ?? Package;
+          return (
+            <article key={i} className="rounded-2xl border border-border p-6">
+              <div className="flex items-center justify-between">
+                <Icon className="size-6" />
+                <span className="text-xs text-muted-foreground">0{i + 1}</span>
+              </div>
+              <h3 className="mt-8 text-xl font-bold tracking-tight">{title}</h3>
+              <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                {text}
+              </p>
+            </article>
+          );
+        })}
       </div>
       <Link
         to="/catalogo"
         className="mt-8 inline-flex items-center gap-6 rounded-full bg-primary px-6 py-4 text-sm font-semibold text-primary-foreground"
       >
-        Explorar catálogo <ArrowUpRight className="size-4" />
+        {howToOrder.buttonLabel} <ArrowUpRight className="size-4" />
       </Link>
     </section>
   );
@@ -53,14 +47,17 @@ export function HowToOrder({ page = false }: { page?: boolean }) {
 
 export function ShippingGuide({ page = false }: { page?: boolean }) {
   const settings = useSettings();
+  const { shipping } = settings.site;
   const Heading = page ? "h1" : "h2";
   return (
     <section id="envios" className="store-section border-t border-border bg-secondary/40">
       <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-        <p className="mb-4 text-xs uppercase tracking-[0.18em] text-muted-foreground">
-          De nuestra tienda a tus manos
-        </p>
-        <Heading className="text-5xl leading-none sm:text-7xl">Envíos</Heading>
+        {shipping.eyebrow && (
+          <p className="mb-4 text-xs uppercase tracking-[0.18em] text-muted-foreground">
+            {shipping.eyebrow}
+          </p>
+        )}
+        <Heading className="text-5xl leading-none sm:text-7xl">{shipping.title}</Heading>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
           <article className="rounded-2xl border border-border bg-background p-7">
             <Package className="size-7" />
@@ -76,11 +73,14 @@ export function ShippingGuide({ page = false }: { page?: boolean }) {
           </article>
           <article className="rounded-2xl border border-border bg-background p-7">
             <MessageCircle className="size-7" />
-            <h3 className="mt-7 text-2xl font-bold">Antes de pagar</h3>
-            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              Confirma con nosotros tu destino, la agencia de recepción y el costo de envío. Así
-              tendrás toda la información antes de completar tu compra.
-            </p>
+            {shipping.adviceTitle && (
+              <h3 className="mt-7 text-2xl font-bold">{shipping.adviceTitle}</h3>
+            )}
+            {shipping.adviceText && (
+              <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                {shipping.adviceText}
+              </p>
+            )}
             {settings.whatsappNumber && (
               <a
                 href={`https://wa.me/${settings.whatsappNumber.replace(/\D/g, "")}`}
@@ -88,7 +88,7 @@ export function ShippingGuide({ page = false }: { page?: boolean }) {
                 rel="noopener noreferrer"
                 className="mt-6 inline-flex items-center gap-3 rounded-full border border-foreground px-5 py-3 text-sm font-semibold"
               >
-                Consultar envío <ArrowUpRight className="size-4" />
+                {shipping.buttonLabel} <ArrowUpRight className="size-4" />
               </a>
             )}
           </article>

@@ -1,22 +1,39 @@
 import { Link } from "@tanstack/react-router";
 import { useSettings } from "@/hooks/useSettings";
-import logo from "@/assets/heaven-logo.png.asset.json";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export function SiteFooter() {
-  const { brandName, brandTagline } = useSettings();
+  const { brandName, brandTagline, site } = useSettings();
+  const social = [
+    { label: "Instagram", href: site.footer.instagram },
+    { label: "TikTok", href: site.footer.tiktok },
+    { label: "Facebook", href: site.footer.facebook },
+  ].filter((item) => item.href);
   return (
     <footer className="border-t border-foreground bg-background text-foreground">
       <div className="mx-auto flex max-w-[1440px] flex-col gap-10 px-5 py-16 sm:flex-row sm:items-end sm:justify-between sm:px-10">
         <div>
-          <img
-            src={logo.url}
-            alt={brandName}
-            width={526}
-            height={166}
-            loading="lazy"
-            className="brand-logo w-60"
-          />
+          <BrandLogo lazy className="w-60" />
           <p className="mt-6 max-w-sm text-sm text-muted-foreground">{brandTagline}</p>
+          {social.length > 0 && (
+            <ul
+              aria-label="Redes sociales"
+              className="mt-6 flex flex-wrap gap-5 text-xs font-semibold uppercase tracking-[0.15em]"
+            >
+              {social.map((item) => (
+                <li key={item.label}>
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-4"
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <nav className="flex flex-wrap gap-6 text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground">
           <Link to="/" className="hover:text-foreground">
@@ -34,7 +51,7 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="border-t border-border px-5 py-5 text-[10px] uppercase tracking-[0.15em] sm:px-10">
-        {brandName} / Tienda en línea
+        {[brandName, site.footer.text].filter(Boolean).join(" / ")}
       </div>
     </footer>
   );

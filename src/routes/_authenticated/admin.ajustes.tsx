@@ -14,9 +14,26 @@ import { mapSettings, type StoreSettings } from "@/lib/catalog";
 import type { PaymentMethod } from "@/lib/payment-methods";
 import { updateBcvRate } from "@/lib/bcv.functions";
 import { formatBs } from "@/lib/format";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  AppearanceFields,
+  FooterFields,
+  HeroFields,
+  SectionFields,
+} from "@/components/SiteContentEditor";
+import { isSafeLink, parseSiteContent } from "@/lib/site-content";
 
 export const Route = createFileRoute("/_authenticated/admin/ajustes")({
-  head: () => ({ meta: [{ title: "Ajustes — Heaven Ex Nihilo" }, { name: "description", content: "Gestiona los textos, pagos y envíos de Heaven Ex Nihilo." }, { property: "og:title", content: "Ajustes — Heaven Ex Nihilo" }, { property: "og:description", content: "Ajustes de la tienda." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({
+    meta: [
+      { title: "Ajustes — Heaven Ex Nihilo" },
+      { name: "description", content: "Gestiona los textos, pagos y envíos de Heaven Ex Nihilo." },
+      { property: "og:title", content: "Ajustes — Heaven Ex Nihilo" },
+      { property: "og:description", content: "Ajustes de la tienda." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AdminSettingsPage,
 });
 
@@ -28,18 +45,31 @@ function AdminSettingsPage() {
       if (error) throw error;
       return mapSettings(data);
     },
+    // A background refresh must not wipe what the owner is typing.
+    refetchOnWindowFocus: false,
   });
+  const [tab, setTab] = useState("general");
 
   return (
     <div className="max-w-3xl">
       <h1 className="font-display text-4xl">Ajustes</h1>
-      {settings.isPending && <p className="py-16 text-center text-sm text-muted-foreground">Cargando ajustes…</p>}
+      {settings.isPending && (
+        <p className="py-16 text-center text-sm text-muted-foreground">Cargando ajustes…</p>
+      )}
       {settings.isError && (
         <p role="alert" className="py-16 text-center text-sm text-destructive">
           No se pudieron cargar los ajustes.
         </p>
       )}
-      {settings.data && <SettingsForm key={settings.dataUpdatedAt} initial={settings.data} />}
+      {settings.data && (
+        // Remount only when the saved values really changed, keeping the open tab.
+        <SettingsForm
+          key={JSON.stringify(settings.data)}
+          initial={settings.data}
+          tab={tab}
+          onTabChange={setTab}
+        />
+      )}
       <AdminEmails />
     </div>
   );
@@ -52,8 +82,21 @@ interface SettingsDraft extends Omit<StoreSettings, "bsRate"> {
 function validate(draft: SettingsDraft): string | null {
   if (draft.brandName.trim().length < 2) return "Escribe el nombre de la marca.";
   const rate = draft.bsRate.trim();
-  if (rate !== "" && !(Number(rate) > 0)) return "La tasa debe ser un número mayor que 0, o quedar vacía.";
-  if (!draft.paymentMethods.some((m) => m.enabled)) return "Deja activo al menos un método de pago.";
+  if (rate !== "" && !(Number(rate) > 0))
+    return "La tasa debe ser un número mayor que 0, o quedar vacía.";
+  if (!draft.site.hero.headline.trim()) return "Escribe el titular de la portada.";
+  const links = [
+    ["Instagram", draft.site.footer.instagram],
+    ["TikTok", draft.site.footer.tiktok],
+    ["Facebook", draft.site.footer.facebook],
+  ] as const;
+  for (const [name, value] of links) {
+    if (value.trim() && !isSafeLink(value)) {
+      return `El enlace de ${name} debe ser completo y empezar con https://`;
+    }
+  }
+  if (!draft.paymentMethods.some((m) => m.enabled))
+    return "Deja activo al menos un método de pago.";
   for (const method of draft.paymentMethods) {
     if (method.enabled && method.details.some((d) => !d.label.trim() || !d.value.trim())) {
       return `Completa todos los datos de ${method.label} o quita los que estén vacíos.`;
@@ -62,13 +105,36 @@ function validate(draft: SettingsDraft): string | null {
   return null;
 }
 
-function SettingsForm({ initial }: { initial: StoreSettings }) {
+function SettingsForm({
+  initial,
+  tab,
+  onTabChange,
+}: {
+  initial: StoreSettings;
+  tab: string;
+  onTabChange: (tab: string) => void;
+}) {
   const [draft, setDraft] = useState<SettingsDraft>({
     ...initial,
     bsRate: initial.bsRate != null ? String(initial.bsRate) : "",
   });
   const [formError, setFormError] = useState<string | null>(null);
   const queryClient = useQueryClient();
+  const products = useQuery({
+    queryKey: ["admin", "featured-options"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("products")
+        .select("id, title")
+        .eq("workshop_only", false)
+        .eq("is_published", true)
+        .order("position")
+        .order("id")
+        .limit(500);
+      if (error) throw error;
+      return data;
+    },
+  });
 
   const save = useMutation({
     mutationFn: async () => {
@@ -88,11 +154,19 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           whatsapp_number: draft.whatsappNumber.trim(),
           shipping_carrier: draft.shippingCarrier.trim(),
           shipping_details: draft.shippingDetails.trim(),
-          ...(initial.bcvRate == null ? { bs_rate: draft.bsRate.trim() === "" ? null : Number(draft.bsRate) } : {}),
+          ...(initial.bcvRate == null
+            ? { bs_rate: draft.bsRate.trim() === "" ? null : Number(draft.bsRate) }
+            : {}),
           payment_methods: methods as unknown as NonNullable<Json>,
+          site_content: parseSiteContent(draft.site) as unknown as NonNullable<Json>,
         })
         .eq("id", true);
       if (error) throw error;
+      // A replaced logo is no longer shown anywhere: drop its file.
+      const previous = initial.site.appearance.logo?.path;
+      if (previous && previous !== draft.site.appearance.logo?.path) {
+        await supabase.storage.from("product-images").remove([previous]);
+      }
     },
     onSuccess: async () => {
       toast.success("Ajustes guardados");
@@ -110,138 +184,231 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
     if (!problem) save.mutate();
   };
 
-  const updateMethod = (id: PaymentMethod["id"], change: (method: PaymentMethod) => PaymentMethod) =>
-    setDraft((d) => ({ ...d, paymentMethods: d.paymentMethods.map((m) => (m.id === id ? change(m) : m)) }));
+  const updateMethod = (
+    id: PaymentMethod["id"],
+    change: (method: PaymentMethod) => PaymentMethod,
+  ) =>
+    setDraft((d) => ({
+      ...d,
+      paymentMethods: d.paymentMethods.map((m) => (m.id === id ? change(m) : m)),
+    }));
+
+  const setSite = (site: StoreSettings["site"]) => setDraft((d) => ({ ...d, site }));
 
   const legendClass = "text-xs uppercase tracking-[0.25em] text-muted-foreground";
 
   return (
-    <form onSubmit={handleSubmit} className="mt-10 space-y-12">
-      <fieldset className="space-y-5">
-        <legend className={legendClass}>Marca y textos</legend>
-        <div className="space-y-2 pt-3">
-          <Label htmlFor="brandName">Nombre de la marca</Label>
-          <Input
-            id="brandName"
-            maxLength={80}
-            value={draft.brandName}
-            onChange={(e) => setDraft({ ...draft, brandName: e.target.value })}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="brandTagline">Frase de la marca</Label>
-          <Input
-            id="brandTagline"
-            maxLength={160}
-            value={draft.brandTagline}
-            onChange={(e) => setDraft({ ...draft, brandTagline: e.target.value })}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="homeEyebrow">Texto pequeño de la portada</Label>
-          <Input
-            id="homeEyebrow"
-            maxLength={60}
-            value={draft.homeEyebrow}
-            onChange={(e) => setDraft({ ...draft, homeEyebrow: e.target.value })}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="homeQuote">Mensaje al final de la portada</Label>
-          <Textarea
-            id="homeQuote"
-            rows={3}
-            maxLength={400}
-            value={draft.homeQuote}
-            onChange={(e) => setDraft({ ...draft, homeQuote: e.target.value })}
-          />
-        </div>
-      </fieldset>
-
-      <fieldset className="space-y-5">
-        <legend className={legendClass}>WhatsApp y envíos</legend>
-        <div className="space-y-2 pt-3"><Label htmlFor="whatsappNumber">WhatsApp con código de país</Label><Input id="whatsappNumber" value={draft.whatsappNumber} onChange={(e) => setDraft({ ...draft, whatsappNumber: e.target.value })} /></div>
-        <div className="space-y-2"><Label htmlFor="shippingCarrier">Agencia de envío</Label><Input id="shippingCarrier" value={draft.shippingCarrier} onChange={(e) => setDraft({ ...draft, shippingCarrier: e.target.value })} /></div>
-        <div className="space-y-2"><Label htmlFor="shippingDetails">Condiciones de envío</Label><Textarea id="shippingDetails" rows={4} maxLength={1200} value={draft.shippingDetails} onChange={(e) => setDraft({ ...draft, shippingDetails: e.target.value })} /></div>
-      </fieldset>
-
-      <BcvRateSection settings={initial} />
-      {initial.bcvRate == null && <div className="space-y-2">
-        <Label htmlFor="bsRate">Tasa manual · Bolívares por 1 US$</Label>
-        <Input id="bsRate" inputMode="decimal" className="max-w-48" placeholder="Vacío = no mostrar" value={draft.bsRate} onChange={(e) => setDraft({ ...draft, bsRate: e.target.value.replace(",", ".") })} />
-        <p className="text-xs text-muted-foreground">Mantén aquí tu tasa mientras se habilita la consulta automática.</p>
-      </div>}
-
-      <fieldset>
-        <legend className={legendClass}>Métodos de pago</legend>
-        <div className="mt-5 space-y-6">
-          {draft.paymentMethods.map((method) => (
-            <div key={method.id} className="border border-border p-5">
-              <div className="flex items-center justify-between gap-4">
-                <p className="font-medium">{method.label}</p>
-                <div className="flex items-center gap-2">
-                  <Label htmlFor={`enabled-${method.id}`} className="text-xs text-muted-foreground">
-                    {method.enabled ? "Activo" : "Inactivo"}
-                  </Label>
-                  <Switch
-                    id={`enabled-${method.id}`}
-                    aria-label={`Activar ${method.label}`}
-                    checked={method.enabled}
-                    onCheckedChange={(checked) => updateMethod(method.id, (m) => ({ ...m, enabled: checked }))}
-                  />
-                </div>
-              </div>
-              <ul className="mt-4 space-y-3">
-                {method.details.map((detail, index) => (
-                  <li key={index} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] gap-3">
-                    <Input
-                      aria-label={`${method.label}: nombre del dato ${index + 1}`}
-                      placeholder="Dato (p. ej. Banco)"
-                      value={detail.label}
-                      onChange={(e) =>
-                        updateMethod(method.id, (m) => ({
-                          ...m,
-                          details: m.details.map((d, i) => (i === index ? { ...d, label: e.target.value } : d)),
-                        }))
-                      }
-                    />
-                    <Input
-                      aria-label={`${method.label}: ${detail.label || `dato ${index + 1}`}`}
-                      placeholder="Valor"
-                      value={detail.value}
-                      onChange={(e) =>
-                        updateMethod(method.id, (m) => ({
-                          ...m,
-                          details: m.details.map((d, i) => (i === index ? { ...d, value: e.target.value } : d)),
-                        }))
-                      }
-                    />
-                    <button
-                      type="button"
-                      aria-label={`Quitar ${detail.label || "dato"} de ${method.label}`}
-                      onClick={() =>
-                        updateMethod(method.id, (m) => ({ ...m, details: m.details.filter((_, i) => i !== index) }))
-                      }
-                      className="inline-flex size-9 items-center justify-center border border-border hover:border-foreground"
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                onClick={() =>
-                  updateMethod(method.id, (m) => ({ ...m, details: [...m.details, { label: "", value: "" }] }))
-                }
-                className="mt-4 inline-flex items-center gap-2 text-sm underline underline-offset-4"
-              >
-                <Plus className="size-4" /> Agregar dato
-              </button>
+    <form onSubmit={handleSubmit} className="mt-10 space-y-10">
+      <Tabs value={tab} onValueChange={onTabChange}>
+        <TabsList className="flex h-auto flex-wrap justify-start gap-1">
+          <TabsTrigger value="general">General</TabsTrigger>
+          <TabsTrigger value="portada">Portada</TabsTrigger>
+          <TabsTrigger value="apariencia">Logo y franja</TabsTrigger>
+          <TabsTrigger value="secciones">Secciones</TabsTrigger>
+          <TabsTrigger value="redes">Redes y pie</TabsTrigger>
+          <TabsTrigger value="pagos">Pagos</TabsTrigger>
+        </TabsList>
+        <TabsContent value="general" className="mt-8 space-y-12">
+          <fieldset className="space-y-5">
+            <legend className={legendClass}>Marca y textos</legend>
+            <div className="space-y-2 pt-3">
+              <Label htmlFor="brandName">Nombre de la marca</Label>
+              <Input
+                id="brandName"
+                maxLength={80}
+                value={draft.brandName}
+                onChange={(e) => setDraft({ ...draft, brandName: e.target.value })}
+              />
             </div>
-          ))}
-        </div>
-      </fieldset>
+            <div className="space-y-2">
+              <Label htmlFor="brandTagline">Frase de la marca</Label>
+              <Input
+                id="brandTagline"
+                maxLength={160}
+                value={draft.brandTagline}
+                onChange={(e) => setDraft({ ...draft, brandTagline: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="homeEyebrow">Texto pequeño de la portada</Label>
+              <Input
+                id="homeEyebrow"
+                maxLength={60}
+                value={draft.homeEyebrow}
+                onChange={(e) => setDraft({ ...draft, homeEyebrow: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="homeQuote">Mensaje al final de la portada</Label>
+              <Textarea
+                id="homeQuote"
+                rows={3}
+                maxLength={400}
+                value={draft.homeQuote}
+                onChange={(e) => setDraft({ ...draft, homeQuote: e.target.value })}
+              />
+            </div>
+          </fieldset>
+
+          <fieldset className="space-y-5">
+            <legend className={legendClass}>WhatsApp y envíos</legend>
+            <div className="space-y-2 pt-3">
+              <Label htmlFor="whatsappNumber">WhatsApp con código de país</Label>
+              <Input
+                id="whatsappNumber"
+                value={draft.whatsappNumber}
+                onChange={(e) => setDraft({ ...draft, whatsappNumber: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="shippingCarrier">Agencia de envío</Label>
+              <Input
+                id="shippingCarrier"
+                value={draft.shippingCarrier}
+                onChange={(e) => setDraft({ ...draft, shippingCarrier: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="shippingDetails">Condiciones de envío</Label>
+              <Textarea
+                id="shippingDetails"
+                rows={4}
+                maxLength={1200}
+                value={draft.shippingDetails}
+                onChange={(e) => setDraft({ ...draft, shippingDetails: e.target.value })}
+              />
+            </div>
+          </fieldset>
+        </TabsContent>
+        <TabsContent value="portada" className="mt-8 space-y-12">
+          <HeroFields
+            site={draft.site}
+            onChange={setSite}
+            products={products.data ?? []}
+            autoStats={[
+              draft.shippingCarrier.trim() || "sin agencia",
+              `${draft.paymentMethods.filter((m) => m.enabled).length} métodos`,
+            ]}
+          />
+        </TabsContent>
+        <TabsContent value="apariencia" className="mt-8 space-y-12">
+          <AppearanceFields site={draft.site} onChange={setSite} />
+        </TabsContent>
+        <TabsContent value="secciones" className="mt-8 space-y-12">
+          <SectionFields site={draft.site} onChange={setSite} />
+        </TabsContent>
+        <TabsContent value="redes" className="mt-8 space-y-12">
+          <FooterFields site={draft.site} onChange={setSite} />
+        </TabsContent>
+        <TabsContent value="pagos" className="mt-8 space-y-12">
+          <BcvRateSection settings={initial} />
+          {initial.bcvRate == null && (
+            <div className="space-y-2">
+              <Label htmlFor="bsRate">Tasa manual · Bolívares por 1 US$</Label>
+              <Input
+                id="bsRate"
+                inputMode="decimal"
+                className="max-w-48"
+                placeholder="Vacío = no mostrar"
+                value={draft.bsRate}
+                onChange={(e) => setDraft({ ...draft, bsRate: e.target.value.replace(",", ".") })}
+              />
+              <p className="text-xs text-muted-foreground">
+                Mantén aquí tu tasa mientras se habilita la consulta automática.
+              </p>
+            </div>
+          )}
+
+          <fieldset>
+            <legend className={legendClass}>Métodos de pago</legend>
+            <div className="mt-5 space-y-6">
+              {draft.paymentMethods.map((method) => (
+                <div key={method.id} className="border border-border p-5">
+                  <div className="flex items-center justify-between gap-4">
+                    <p className="font-medium">{method.label}</p>
+                    <div className="flex items-center gap-2">
+                      <Label
+                        htmlFor={`enabled-${method.id}`}
+                        className="text-xs text-muted-foreground"
+                      >
+                        {method.enabled ? "Activo" : "Inactivo"}
+                      </Label>
+                      <Switch
+                        id={`enabled-${method.id}`}
+                        aria-label={`Activar ${method.label}`}
+                        checked={method.enabled}
+                        onCheckedChange={(checked) =>
+                          updateMethod(method.id, (m) => ({ ...m, enabled: checked }))
+                        }
+                      />
+                    </div>
+                  </div>
+                  <ul className="mt-4 space-y-3">
+                    {method.details.map((detail, index) => (
+                      <li
+                        key={index}
+                        className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] gap-3"
+                      >
+                        <Input
+                          aria-label={`${method.label}: nombre del dato ${index + 1}`}
+                          placeholder="Dato (p. ej. Banco)"
+                          value={detail.label}
+                          onChange={(e) =>
+                            updateMethod(method.id, (m) => ({
+                              ...m,
+                              details: m.details.map((d, i) =>
+                                i === index ? { ...d, label: e.target.value } : d,
+                              ),
+                            }))
+                          }
+                        />
+                        <Input
+                          aria-label={`${method.label}: ${detail.label || `dato ${index + 1}`}`}
+                          placeholder="Valor"
+                          value={detail.value}
+                          onChange={(e) =>
+                            updateMethod(method.id, (m) => ({
+                              ...m,
+                              details: m.details.map((d, i) =>
+                                i === index ? { ...d, value: e.target.value } : d,
+                              ),
+                            }))
+                          }
+                        />
+                        <button
+                          type="button"
+                          aria-label={`Quitar ${detail.label || "dato"} de ${method.label}`}
+                          onClick={() =>
+                            updateMethod(method.id, (m) => ({
+                              ...m,
+                              details: m.details.filter((_, i) => i !== index),
+                            }))
+                          }
+                          className="inline-flex size-9 items-center justify-center border border-border hover:border-foreground"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateMethod(method.id, (m) => ({
+                        ...m,
+                        details: [...m.details, { label: "", value: "" }],
+                      }))
+                    }
+                    className="mt-4 inline-flex items-center gap-2 text-sm underline underline-offset-4"
+                  >
+                    <Plus className="size-4" /> Agregar dato
+                  </button>
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        </TabsContent>
+      </Tabs>
 
       {formError && (
         <p role="alert" className="text-sm text-destructive">
@@ -267,7 +434,10 @@ function BcvRateSection({ settings }: { settings: StoreSettings }) {
     onSuccess: async (result) => {
       if (!result.ok) toast.error(result.error);
       else if (result.applied) toast.success("Tasa del BCV actualizada");
-      else toast.success(`Consulta correcta. La tasa ${formatBs(result.rate)} entra en vigencia el ${result.valueDate.split("-").reverse().join("/")}; hasta entonces se mantiene la actual.`);
+      else
+        toast.success(
+          `Consulta correcta. La tasa ${formatBs(result.rate)} entra en vigencia el ${result.valueDate.split("-").reverse().join("/")}; hasta entonces se mantiene la actual.`,
+        );
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["catalog", "settings"] }),
         queryClient.invalidateQueries({ queryKey: ["admin", "settings"] }),
@@ -277,20 +447,63 @@ function BcvRateSection({ settings }: { settings: StoreSettings }) {
   });
   return (
     <fieldset className="space-y-3">
-      <legend className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Tasa en bolívares · Consulta al BCV</legend>
+      <legend className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
+        Tasa en bolívares · Consulta al BCV
+      </legend>
       <div className="space-y-3 rounded-lg border border-border p-5">
         <p className="text-sm">Bolívares por 1 US$</p>
-        <p className="font-display text-3xl">{settings.bsRate != null ? formatBs(settings.bsRate) : "Sin tasa disponible"}</p>
-        {settings.bcvValueDate ? <p className="text-sm">Fecha valor BCV: {settings.bcvValueDate.split("-").reverse().join("/")}</p> : <p className="text-sm text-muted-foreground">Pendiente de la primera consulta al BCV. La tasa guardada aún no está verificada con esa fuente.</p>}
-        {settings.bcvCheckedAt && <p className="text-xs text-muted-foreground">Última consulta: {new Intl.DateTimeFormat("es-VE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Caracas" }).format(new Date(settings.bcvCheckedAt))} (Venezuela)</p>}
-        {settings.bcvError && <p role="alert" className="text-sm text-destructive">{settings.bcvError}</p>}
-        <p className="text-xs text-muted-foreground">Se consulta al BCV automáticamente cada hora. Una tasa publicada para el próximo día hábil se aplica cuando llega su fecha valor. Si el BCV no responde, se mantiene la última tasa guardada.</p>
+        <p className="font-display text-3xl">
+          {settings.bsRate != null ? formatBs(settings.bsRate) : "Sin tasa disponible"}
+        </p>
+        {settings.bcvValueDate ? (
+          <p className="text-sm">
+            Fecha valor BCV: {settings.bcvValueDate.split("-").reverse().join("/")}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Pendiente de la primera consulta al BCV. La tasa guardada aún no está verificada con esa
+            fuente.
+          </p>
+        )}
+        {settings.bcvCheckedAt && (
+          <p className="text-xs text-muted-foreground">
+            Última consulta:{" "}
+            {new Intl.DateTimeFormat("es-VE", {
+              dateStyle: "short",
+              timeStyle: "short",
+              timeZone: "America/Caracas",
+            }).format(new Date(settings.bcvCheckedAt))}{" "}
+            (Venezuela)
+          </p>
+        )}
+        {settings.bcvError && (
+          <p role="alert" className="text-sm text-destructive">
+            {settings.bcvError}
+          </p>
+        )}
+        <p className="text-xs text-muted-foreground">
+          Se consulta al BCV automáticamente cada hora. Una tasa publicada para el próximo día hábil
+          se aplica cuando llega su fecha valor. Si el BCV no responde, se mantiene la última tasa
+          guardada.
+        </p>
         <div className="flex flex-wrap items-center gap-4">
-          <button type="button" disabled={refresh.isPending} onClick={() => refresh.mutate()} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-foreground px-5 text-xs uppercase tracking-[0.12em] disabled:opacity-50">
+          <button
+            type="button"
+            disabled={refresh.isPending}
+            onClick={() => refresh.mutate()}
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-foreground px-5 text-xs uppercase tracking-[0.12em] disabled:opacity-50"
+          >
             {refresh.isPending && <Loader2 className="size-4 animate-spin" />}
             {refresh.isPending ? "Consultando BCV…" : "Actualizar desde BCV"}
           </button>
-          <a href="https://www.bcv.org.ve/" target="_blank" rel="noopener noreferrer" className="text-xs underline underline-offset-4">Ver fuente oficial ↗</a>
+          <a
+            href="https://www.bcv.org.ve/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs underline underline-offset-4"
+          >
+            Ver fuente oficial ↗
+          </a>
         </div>
       </div>
     </fieldset>
@@ -305,7 +518,10 @@ function AdminEmails() {
   const admins = useQuery({
     queryKey: ["admin", "emails"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("admin_emails").select("email").order("created_at");
+      const { data, error } = await supabase
+        .from("admin_emails")
+        .select("email")
+        .order("created_at");
       if (error) throw error;
       return data.map((row) => row.email);
     },
@@ -354,7 +570,10 @@ function AdminEmails() {
       </p>
       <ul className="mt-5 divide-y divide-border border-y border-border">
         {admins.data?.map((value) => (
-          <li key={value} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3 text-sm">
+          <li
+            key={value}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3 text-sm"
+          >
             <span className="truncate">{value}</span>
             {value === user.email.toLowerCase() ? (
               <span className="text-xs text-muted-foreground">Tú</span>
@@ -373,10 +592,18 @@ function AdminEmails() {
           </li>
         ))}
       </ul>
-      <form onSubmit={handleAdd} className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
+      <form
+        onSubmit={handleAdd}
+        className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3"
+      >
         <div className="space-y-2">
           <Label htmlFor="adminEmail">Agregar correo</Label>
-          <Input id="adminEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input
+            id="adminEmail"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </div>
         <button
           type="submit"

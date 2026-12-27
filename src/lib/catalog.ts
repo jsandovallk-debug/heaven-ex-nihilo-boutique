@@ -1,5 +1,6 @@
 import { BRAND_NAME, BRAND_TAGLINE } from "./brand";
 import { parsePaymentMethods, type PaymentMethod } from "./payment-methods";
+import { parseSiteContent, type SiteContent } from "./site-content";
 
 export interface ProductVariant {
   id: string;
@@ -42,6 +43,7 @@ export interface StoreSettings {
   whatsappNumber: string;
   shippingCarrier: string;
   shippingDetails: string;
+  site: SiteContent;
 }
 
 export const PRODUCT_SELECT =
@@ -100,6 +102,7 @@ export interface SettingsRow {
   whatsapp_number?: string;
   shipping_carrier?: string;
   shipping_details?: string;
+  site_content?: unknown;
 }
 
 export function mapSettings(row: SettingsRow | null): StoreSettings {
@@ -117,6 +120,7 @@ export function mapSettings(row: SettingsRow | null): StoreSettings {
     whatsappNumber: row?.whatsapp_number ?? "",
     shippingCarrier: row?.shipping_carrier ?? "",
     shippingDetails: row?.shipping_details ?? "",
+    site: parseSiteContent(row?.site_content),
   };
 }
 

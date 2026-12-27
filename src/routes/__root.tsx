@@ -18,6 +18,7 @@ import { WhatsAppContact } from "../components/StoreGuide";
 import { SiteFooter } from "../components/SiteFooter";
 import { Toaster } from "../components/ui/sonner";
 import { useCartSync } from "../hooks/useCartSync";
+import { useSettings } from "../hooks/useSettings";
 import { settingsQueryOptions } from "../lib/catalog-queries";
 import { supabase } from "../integrations/supabase/client";
 
@@ -158,15 +159,25 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <div className="flex min-h-screen flex-col">
+      <SiteFrame>
         <SiteHeader signedIn={signedIn} />
         <main className="flex-1">
           <Outlet />
         </main>
         <SiteFooter />
         <WhatsAppContact />
-      </div>
+      </SiteFrame>
       <Toaster position="top-center" />
     </QueryClientProvider>
+  );
+}
+
+/** Carries the corner style chosen in Ajustes to every page. */
+function SiteFrame({ children }: { children: ReactNode }) {
+  const { corners } = useSettings().site.appearance;
+  return (
+    <div className="flex min-h-screen flex-col" data-corners={corners}>
+      {children}
+    </div>
   );
 }

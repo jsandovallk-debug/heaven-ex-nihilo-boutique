@@ -178,3 +178,5 @@
 }
 
 .store-section { scroll-margin-top: 150px; }
+/* "Esquinas rectas" in Ajustes: switches keep their shape so they still read as switches. */
+[data-corners="square"] *:not([role="switch"], [role="switch"] *) { border-radius: 0 !important; }

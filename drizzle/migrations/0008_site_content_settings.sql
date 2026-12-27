@@ -1,0 +1,2 @@
+ALTER TABLE public.store_settings ADD COLUMN site_content jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE public.store_settings ADD CONSTRAINT store_settings_site_content_object CHECK (jsonb_typeof(site_content) = 'object');

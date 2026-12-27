@@ -364,6 +364,7 @@ export type Database = {
           payment_methods: NonNullable<Json>
           shipping_carrier: string
           shipping_details: string
+          site_content: NonNullable<Json>
           whatsapp_number: string
         }
         ComputedFields: never
@@ -381,6 +382,7 @@ export type Database = {
           payment_methods?: NonNullable<Json>
           shipping_carrier?: string
           shipping_details?: string
+          site_content?: NonNullable<Json>
           whatsapp_number?: string
         }
         Update: {
@@ -397,6 +399,7 @@ export type Database = {
           payment_methods?: NonNullable<Json>
           shipping_carrier?: string
           shipping_details?: string
+          site_content?: NonNullable<Json>
           whatsapp_number?: string
         }
         Relationships: []

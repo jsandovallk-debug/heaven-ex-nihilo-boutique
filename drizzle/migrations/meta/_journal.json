@@ -57,6 +57,13 @@
       "when": 1798350092292,
       "tag": "0007_workshop_two_sides",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798350622564,
+      "tag": "0008_site_content_settings",
+      "breakpoints": true
     }
   ]
 }
