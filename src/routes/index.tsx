@@ -7,6 +7,7 @@ import { pickFeatured } from "@/lib/site-content";
 import { ArrowUpRight } from "lucide-react";
 import { WorkshopSection } from "@/components/WorkshopSection";
 import { ProductGrid } from "@/components/ProductCard";
+import { ProductImageZoom } from "@/components/ProductImageZoom";
 import { useSettings } from "@/hooks/useSettings";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
 import { productsQueryOptions, settingsQueryOptions } from "@/lib/catalog-queries";
@@ -104,6 +105,7 @@ function Index() {
           )}
         </div>
         {featured && photo && (
+          <div className="relative">
           <Link
             to="/product/$handle"
             params={{ handle: featured.handle }}
@@ -122,6 +124,8 @@ function Index() {
               <ArrowUpRight className="size-5 shrink-0" />
             </div>
           </Link>
+          <ProductImageZoom image={photo} title={featured.title} />
+          </div>
         )}
       </section>
       <section

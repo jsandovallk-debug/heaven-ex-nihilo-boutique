@@ -6,6 +6,7 @@ import { useCartStore } from "@/stores/cartStore";
 import { useSettings } from "@/hooks/useSettings";
 import { formatBs, toBolivares, formatPrice } from "@/lib/format";
 import { ArrowUpRight } from "lucide-react";
+import { ProductImageZoom } from "@/components/ProductImageZoom";
 
 export function ProductCard({ product }: { product: Product }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -23,6 +24,7 @@ export function ProductCard({ product }: { product: Product }) {
 
   return (
     <article className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border">
+      <div className="relative">
       <Link
         to="/product/$handle"
         params={{ handle: product.handle }}
@@ -41,6 +43,8 @@ export function ProductCard({ product }: { product: Product }) {
         <span className="absolute left-3 top-3 border border-border bg-background px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em]">{soldOut ? "Agotado" : product.category || "Colección"}</span>
         <span className="absolute bottom-3 right-3 grid size-8 place-items-center bg-background text-foreground"><ArrowUpRight className="size-4" /></span>
       </Link>
+      {image && <ProductImageZoom image={image} title={product.title} />}
+      </div>
       <div className="flex flex-1 flex-col border-t border-border p-3 sm:p-5">
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:justify-between sm:gap-3">
           <h3 className="min-w-0 text-xs font-bold tracking-tight sm:text-sm">

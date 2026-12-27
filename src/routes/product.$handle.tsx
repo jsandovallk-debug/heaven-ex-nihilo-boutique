@@ -7,6 +7,7 @@ import { imageUrl } from "@/lib/catalog";
 import { productQueryOptions, settingsQueryOptions } from "@/lib/catalog-queries";
 import { formatPrice } from "@/lib/format";
 import { useCartStore } from "@/stores/cartStore";
+import { ProductImageZoom } from "@/components/ProductImageZoom";
 
 export const Route = createFileRoute("/product/$handle")({
   loader: async ({ context, params }) => {
@@ -97,7 +98,7 @@ function ProductPage() {
       </Link>
       <div className="mt-8 grid gap-10 md:grid-cols-2 md:gap-16">
         <div>
-          <div className="aspect-[4/5] overflow-hidden bg-secondary">
+          <div className="relative aspect-[4/5] overflow-hidden bg-secondary">
             {mainImage && (
               <img
                 src={imageUrl(mainImage.path)}
@@ -108,6 +109,7 @@ function ProductPage() {
                 className="size-full object-cover"
               />
             )}
+            {mainImage && <ProductImageZoom image={mainImage} title={product.title} />}
           </div>
           {images.length > 1 && (
             <div className="mt-3 flex gap-3">
