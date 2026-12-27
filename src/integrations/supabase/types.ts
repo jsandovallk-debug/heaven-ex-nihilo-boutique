@@ -508,6 +508,7 @@ export type Database = {
         Returns: Json
       }
       claim_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      delete_cancelled_order: { Args: { p_order_id: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

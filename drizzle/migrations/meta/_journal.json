@@ -113,6 +113,13 @@
       "when": 1798359974729,
       "tag": "0015_delivered_orders_payment_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798360647418,
+      "tag": "0016_order_steps_self_approval_delete",
+      "breakpoints": true
     }
   ]
 }

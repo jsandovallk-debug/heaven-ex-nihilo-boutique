@@ -45,3 +45,4 @@ use the editor.
 - The customer directory reads registration metadata through the admin-checked `admin_customer_directory` RPC; never grant browser access to `auth.users` or expose a service client. Lists/exports page through results and summaries aggregate in SQL (why: registered accounts without purchases must be included securely at scale).
 
 - Payment methods are owner-defined entries in store_settings.payment_methods; order inserts snapshot their label in orders.payment_method_label, so renaming or deleting a method never relabels prior purchases.
+- Order stages move one step at a time (forward or back) and are enforced in `set_order_status`; only cancelled orders can be removed, through the admin-checked `delete_cancelled_order` RPC, with stored files cleaned up afterwards by `deleteCancelledOrder` (why: the buttons in `/admin` are only the UI, the database is the rule).

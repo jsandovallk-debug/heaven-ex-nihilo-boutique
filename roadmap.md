@@ -68,3 +68,5 @@
 
 - [x] Métodos manuales editables, sustituir Zelle por Binance y preservar nombres históricos; guardado simulado y teléfono verificados.
 - [x] Entregado como estado final, historial y totales de clientes; entrega y cierre comprobados con un pedido temporal sin prendas, después eliminado; pedidos reales intactos.
+
+- [x] Pedidos: botones de avance por etapa con volver atrás y cancelar, autoaprobación para administradores y eliminación de pedidos cancelados; comprobado con un pedido temporal ya eliminado, pedidos reales intactos.

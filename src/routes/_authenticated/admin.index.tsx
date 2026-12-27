@@ -2,21 +2,31 @@ import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  canChangeOrderStatus,
+  canCancelOrder,
+  canDeleteOrder,
+  nextOrderStatus,
+  ORDER_ADVANCE_LABELS,
   ORDER_STATUSES,
   ORDER_STATUS_LABELS,
+  ORDER_STEPS,
   parseOrderLines,
+  previousOrderStatus,
   type OrderStatus,
 } from "@/lib/admin-orders";
+import { deleteCancelledOrder } from "@/lib/admin-orders.functions";
 import { OrderDesigns } from "@/components/OrderDesigns";
 import { formatPrice } from "@/lib/format";
 import { paymentMethodLabel } from "@/lib/payment-methods";
@@ -73,13 +83,23 @@ function AdminOrders() {
       await queryClient.invalidateQueries({ queryKey: ["catalog"] });
       await queryClient.invalidateQueries({ queryKey: ["customer"] });
     },
-    onError: (error) =>
-      toast.error(
-        error.message.includes("OWN_ORDER")
-          ? "No puedes aprobar un pedido hecho con tu propia cuenta. Debe hacerlo otro administrador."
-          : "No se pudo actualizar el pedido.",
-      ),
+    onError: () => toast.error("No se pudo actualizar el pedido."),
   });
+
+  const removeOrder = useServerFn(deleteCancelledOrder);
+  const remove = useMutation({
+    mutationFn: (id: string) => removeOrder({ data: { id } }),
+    onSuccess: async () => {
+      toast.success("Pedido eliminado");
+      await queryClient.invalidateQueries({ queryKey: ["admin"] });
+      await queryClient.invalidateQueries({ queryKey: ["customer"] });
+    },
+    onError: (error) => toast.error(error.message),
+  });
+  const [confirm, setConfirm] = useState<{ id: string; action: "cancelar" | "eliminar" } | null>(
+    null,
+  );
+  const busy = setStatus.isPending || remove.isPending;
 
   const openProof = async (path: string) => {
     const tab = window.open("", "_blank");
@@ -93,18 +113,6 @@ function AdminOrders() {
     }
     if (tab) tab.location.href = data.signedUrl;
     else window.location.href = data.signedUrl;
-  };
-
-  const changeStatus = (id: string, next: OrderStatus) => {
-    if (
-      next === "cancelado" &&
-      !window.confirm(
-        "¿Cancelar este pedido? Las prendas vuelven al inventario y el pedido no se puede reabrir.",
-      )
-    ) {
-      return;
-    }
-    setStatus.mutate({ id, status: next });
   };
 
   const filterClass = "border px-3 py-1.5 text-xs uppercase tracking-[0.15em] transition-colors";
@@ -168,30 +176,20 @@ function AdminOrders() {
                   </p>
                   <p className="mt-1 text-lg">{order.customer_name}</p>
                 </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  <Select
-                    value={current}
-                    disabled={
-                      current === "cancelado" || current === "entregado" || setStatus.isPending
-                    }
-                    onValueChange={(value) => {
-                      const next = ORDER_STATUSES.find((s) => s === value);
-                      if (next) changeStatus(order.id, next);
-                    }}
-                  >
-                    <SelectTrigger className="w-44 rounded-none" aria-label="Estado del pedido">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ORDER_STATUSES.map((s) => (
-                        <SelectItem key={s} value={s} disabled={!canChangeOrderStatus(current, s)}>
-                          {ORDER_STATUS_LABELS[s]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                {current === "cancelado" && (
+                  <span className="shrink-0 self-start border border-border px-3 py-1.5 text-xs uppercase tracking-[0.15em] text-muted-foreground">
+                    Cancelado
+                  </span>
+                )}
               </div>
+
+              <OrderProgress
+                current={current}
+                busy={busy}
+                onMove={(next) => setStatus.mutate({ id: order.id, status: next })}
+                onCancel={() => setConfirm({ id: order.id, action: "cancelar" })}
+                onDelete={() => setConfirm({ id: order.id, action: "eliminar" })}
+              />
 
               <div className="mt-5 grid gap-6 text-sm md:grid-cols-3">
                 <div className="min-w-0 space-y-1">
@@ -255,6 +253,118 @@ function AdminOrders() {
           </button>
         </div>
       )}
+
+      <AlertDialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
+        <AlertDialogContent className="rounded-none">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirm?.action === "eliminar" ? "¿Eliminar este pedido?" : "¿Cancelar este pedido?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirm?.action === "eliminar"
+                ? "Se borra para siempre junto con su comprobante y sus diseños personalizados. Deja de aparecer en el historial del cliente y no se puede recuperar."
+                : "Las prendas vuelven al inventario y el pedido no se puede reabrir."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-none">Volver</AlertDialogCancel>
+            <AlertDialogAction
+              className="rounded-none"
+              onClick={() => {
+                if (!confirm) return;
+                if (confirm.action === "eliminar") remove.mutate(confirm.id);
+                else setStatus.mutate({ id: confirm.id, status: "cancelado" });
+              }}
+            >
+              {confirm?.action === "eliminar" ? "Eliminar pedido" : "Cancelar pedido"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function OrderProgress({
+  current,
+  busy,
+  onMove,
+  onCancel,
+  onDelete,
+}: {
+  current: OrderStatus;
+  busy: boolean;
+  onMove: (next: OrderStatus) => void;
+  onCancel: () => void;
+  onDelete: () => void;
+}) {
+  const next = nextOrderStatus(current);
+  const previous = previousOrderStatus(current);
+  const advanceLabel = next ? ORDER_ADVANCE_LABELS[next] : undefined;
+  const reached = ORDER_STEPS.findIndex((s) => s === current);
+  const quiet =
+    "text-xs underline underline-offset-4 hover:text-muted-foreground disabled:opacity-50";
+  return (
+    <div className="mt-5 border-y border-border py-4">
+      {current !== "cancelado" && (
+        <ol aria-label="Progreso del pedido" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {ORDER_STEPS.map((step, i) => (
+            <li
+              key={step}
+              aria-current={step === current ? "step" : undefined}
+              className={`border-t-2 pt-2 text-xs uppercase tracking-[0.15em] ${
+                i <= reached
+                  ? "border-foreground text-foreground"
+                  : "border-border text-muted-foreground"
+              } ${step === current ? "font-semibold" : ""}`}
+            >
+              {i + 1}. {ORDER_STATUS_LABELS[step]}
+            </li>
+          ))}
+        </ol>
+      )}
+      <div
+        className={`flex flex-wrap items-center gap-x-5 gap-y-3 ${current === "cancelado" ? "" : "mt-4"}`}
+      >
+        {next && advanceLabel && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onMove(next)}
+            className="bg-foreground px-5 py-3 text-xs uppercase tracking-[0.2em] text-background hover:opacity-80 disabled:opacity-50"
+          >
+            {advanceLabel}
+          </button>
+        )}
+        {current === "entregado" && (
+          <p className="text-sm text-muted-foreground">Pedido entregado y cerrado.</p>
+        )}
+        {current === "cancelado" && (
+          <p className="text-sm text-muted-foreground">
+            Pedido cancelado; sus prendas volvieron al inventario.
+          </p>
+        )}
+        {previous && (
+          <button type="button" disabled={busy} onClick={() => onMove(previous)} className={quiet}>
+            Volver a {ORDER_STATUS_LABELS[previous]}
+          </button>
+        )}
+        {canCancelOrder(current) && (
+          <button type="button" disabled={busy} onClick={onCancel} className={quiet}>
+            Cancelar pedido
+          </button>
+        )}
+        {canDeleteOrder(current) && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onDelete}
+            className="border border-destructive px-4 py-2 text-xs uppercase tracking-[0.2em] text-destructive hover:bg-destructive hover:text-destructive-foreground disabled:opacity-50"
+          >
+            Eliminar pedido
+          </button>
+        )}
+      </div>
     </div>
   );
 }

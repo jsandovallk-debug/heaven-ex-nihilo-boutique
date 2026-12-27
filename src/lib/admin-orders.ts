@@ -41,8 +41,42 @@ export function slugify(text: string): string {
     .slice(0, 80);
 }
 
+/** Etapas por las que avanza un pedido, en orden. Cancelado queda fuera del recorrido. */
+export const ORDER_STEPS = ["pendiente", "verificado", "enviado", "entregado"] as const;
+
+export const ORDER_ADVANCE_LABELS: Partial<Record<OrderStatus, string>> = {
+  verificado: "Verificar pago",
+  enviado: "Marcar como enviado",
+  entregado: "Marcar como entregado",
+};
+
+function stepIndex(status: OrderStatus) {
+  return ORDER_STEPS.findIndex((s) => s === status);
+}
+
+/** Etapa siguiente; ninguna si el pedido ya está entregado o cancelado. */
+export function nextOrderStatus(current: OrderStatus): OrderStatus | undefined {
+  const i = stepIndex(current);
+  return i < 0 ? undefined : ORDER_STEPS[i + 1];
+}
+
+/** Etapa anterior para corregir un error; un pedido entregado o cancelado no vuelve atrás. */
+export function previousOrderStatus(current: OrderStatus): OrderStatus | undefined {
+  const i = stepIndex(current);
+  return i <= 0 || current === "entregado" ? undefined : ORDER_STEPS[i - 1];
+}
+
+export function canCancelOrder(current: OrderStatus) {
+  return current !== "cancelado" && current !== "entregado";
+}
+
+/** Solo los pedidos cancelados se pueden eliminar definitivamente. */
+export function canDeleteOrder(current: OrderStatus) {
+  return current === "cancelado";
+}
+
 export function canChangeOrderStatus(current: OrderStatus, next: OrderStatus) {
   if (current === next) return true;
-  if (current === "cancelado" || current === "entregado") return false;
-  return next !== "entregado" || current === "enviado";
+  if (next === "cancelado") return canCancelOrder(current);
+  return nextOrderStatus(current) === next || previousOrderStatus(current) === next;
 }
