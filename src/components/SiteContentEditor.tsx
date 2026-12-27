@@ -14,7 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import logo from "@/assets/heaven-logo.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
-import { imageUrl } from "@/lib/catalog";
+import { AdminImage } from "@/components/AdminImage";
 import { MAX_MESSAGES, MAX_STEPS, type SiteContent } from "@/lib/site-content";
 
 interface EditorProps {
@@ -258,11 +258,19 @@ export function AppearanceFields({ site, onChange }: EditorProps) {
         <legend className={legendClass}>Logo</legend>
         <div className="grid gap-5 pt-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-center">
           <div className="grid h-28 place-items-center border border-border p-4">
-            <img
-              src={appearance.logo ? imageUrl(appearance.logo.path) : logo.url}
-              alt="Logo actual de la tienda"
-              className="max-h-full max-w-full object-contain"
-            />
+            {appearance.logo ? (
+              <AdminImage
+                path={appearance.logo.path}
+                alt="Logo actual de la tienda"
+                className="max-h-full max-w-full object-contain"
+              />
+            ) : (
+              <img
+                src={logo.url}
+                alt="Logo actual de la tienda"
+                className="max-h-full max-w-full object-contain"
+              />
+            )}
           </div>
           <div className="space-y-3">
             <Label htmlFor="logoFile">Subir un logo nuevo</Label>

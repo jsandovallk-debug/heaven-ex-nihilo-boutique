@@ -7,6 +7,7 @@ import {
   type Product,
   type StoreSettings,
 } from "./catalog";
+import { parseSiteContent } from "./site-content";
 
 /** Server client for public reads: runs as a visitor, so only published data is visible. */
 export function publicClient() {
@@ -64,4 +65,14 @@ export async function fetchWorkshopProducts(): Promise<Product[]> {
     .limit(500);
   if (error) throw new Error("No pudimos cargar las prendas del taller.");
   return data.map(mapProduct);
+}
+
+/** True when a stored file is the photo of a visible garment or the current store logo. */
+export async function isPublicImage(path: string): Promise<boolean> {
+  const client = publicClient();
+  // Visitors can only read photo rows of published garments.
+  const photo = await client.from("product_images").select("id").eq("path", path).limit(1);
+  if (photo.data?.length) return true;
+  const settings = await client.from("store_settings").select("site_content").maybeSingle();
+  return parseSiteContent(settings.data?.site_content).appearance.logo?.path === path;
 }

@@ -349,6 +349,22 @@ export type Database = {
         }
         Relationships: []
       }
+      store_admin_status: {
+        Row: {
+          bcv_error: string | null
+          id: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          bcv_error?: string | null
+          id?: boolean
+        }
+        Update: {
+          bcv_error?: string | null
+          id?: boolean
+        }
+        Relationships: []
+      }
       store_settings: {
         Row: {
           bcv_checked_at: string | null

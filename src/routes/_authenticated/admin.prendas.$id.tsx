@@ -7,9 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { AdminImage } from "@/components/AdminImage";
 import { supabase } from "@/integrations/supabase/client";
 import { slugify } from "@/lib/admin-orders";
-import { imageUrl, PRODUCT_SELECT, type ProductRow } from "@/lib/catalog";
+import { PRODUCT_SELECT, type ProductRow } from "@/lib/catalog";
 
 export const Route = createFileRoute("/_authenticated/admin/prendas/$id")({
   component: AdminProductPage,
@@ -517,8 +518,8 @@ function ProductForm({ row }: { row: ProductRow | null }) {
             {draft.images.map((image, index) => (
               <li key={image.path}>
                 <div className="aspect-[4/5] overflow-hidden bg-secondary">
-                  <img
-                    src={imageUrl(image.path)}
+                  <AdminImage
+                    path={image.path}
                     alt={`Foto ${index + 1}`}
                     className="size-full object-cover"
                   />

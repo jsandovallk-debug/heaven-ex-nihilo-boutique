@@ -157,9 +157,6 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
     return { ok: false, error: "No pudimos registrar tu pedido. Intenta de nuevo." };
   }
 
-  const signed = await supabaseAdmin.storage
-    .from("payment-proofs")
-    .createSignedUrl(proofPath, 60 * 60 * 24 * 7);
   const itemsText = order.lines
     .map(
       (l) =>
@@ -186,9 +183,8 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
           `Correo: ${input.email}`,
           `Dirección: ${input.address}`,
           "",
-          signed.data?.signedUrl
-            ? `Comprobante (enlace válido por 7 días): ${signed.data.signedUrl}`
-            : "El comprobante está en el panel de administración.",
+          // No file link travels by email: the proof opens only for a signed-in admin.
+          "Revisa el comprobante en Administración → Pedidos.",
         ].join("\n"),
         replyTo: input.email,
       },

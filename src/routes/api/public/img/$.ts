@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// Serves product photos (public content) from the private product-images bucket.
+// Serves the photos of visible garments and the store logo from the private product-images bucket.
 export const Route = createFileRoute("/api/public/img/$")({
   server: {
     handlers: {
@@ -9,8 +9,10 @@ export const Route = createFileRoute("/api/public/img/$")({
         if (!path || path.length > 300 || !/^[\w-]+(\/[\w-]+)*\.(jpe?g|png|webp)$/i.test(path)) {
           return new Response("Not found", { status: 404 });
         }
-        // The bucket has no visitor read rule: this route is the only way to fetch a photo,
-        // one file at a time by its exact path, so nobody can list the bucket's contents.
+        // Only files the storefront really shows are served: this check runs as a visitor, so
+        // photos of hidden garments and any other file in the bucket stay private.
+        const { isPublicImage } = await import("@/lib/catalog.server");
+        if (!(await isPublicImage(path))) return new Response("Not found", { status: 404 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data, error } = await supabaseAdmin.storage.from("product-images").download(path);
         if (error || !data) return new Response("Not found", { status: 404 });

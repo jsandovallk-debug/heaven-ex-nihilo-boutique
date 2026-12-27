@@ -64,6 +64,13 @@
       "when": 1798350622564,
       "tag": "0008_site_content_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798351852773,
+      "tag": "0009_security_hardening_catalog_status",
+      "breakpoints": true
     }
   ]
 }

@@ -41,9 +41,12 @@ function AdminSettingsPage() {
   const settings = useQuery({
     queryKey: ["admin", "settings"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("store_settings").select("*").maybeSingle();
+      const [{ data, error }, status] = await Promise.all([
+        supabase.from("store_settings").select("*").maybeSingle(),
+        supabase.from("store_admin_status").select("bcv_error").maybeSingle(),
+      ]);
       if (error) throw error;
-      return mapSettings(data);
+      return mapSettings(data && { ...data, bcv_error: status.data?.bcv_error ?? null });
     },
     // A background refresh must not wipe what the owner is typing.
     refetchOnWindowFocus: false,

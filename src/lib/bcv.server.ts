@@ -2,6 +2,11 @@ import { isBcvDateEffective, mayApplyBcvDate, parseBcvRate } from "./bcv";
 
 export async function refreshBcvRate() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // The failure notice is for admins only, so it lives outside the publicly readable settings.
+  const noteError = async (message: string | null) => {
+    const noted = await supabaseAdmin.from("store_admin_status").update({ bcv_error: message }).eq("id", true);
+    if (noted.error) console.error("BCV status save failed:", noted.error.message);
+  };
   const checkedAt = new Date().toISOString();
   try {
     // BCV's certificate chain fails direct verification, so the page is read through the Firecrawl connection.
@@ -21,8 +26,9 @@ export async function refreshBcvRate() {
     const { rate, valueDate } = parseBcvRate(html);
     if (!isBcvDateEffective(valueDate, new Date())) {
       // Published ahead of its value date: keep today's rate; a later run applies it once the date arrives.
-      const noted = await supabaseAdmin.from("store_settings").update({ bcv_checked_at: checkedAt, bcv_error: null }).eq("id", true);
+      const noted = await supabaseAdmin.from("store_settings").update({ bcv_checked_at: checkedAt }).eq("id", true);
       if (noted.error) throw noted.error;
+      await noteError(null);
       return { ok: true as const, applied: false as const, rate, valueDate };
     }
     const previous = await supabaseAdmin.from("store_settings").select("bcv_value_date").eq("id", true).single();
@@ -30,16 +36,18 @@ export async function refreshBcvRate() {
     if (!mayApplyBcvDate(valueDate, previous.data.bcv_value_date)) throw new Error("BCV: la fecha recibida es anterior a la guardada.");
     // The date filter also prevents a concurrent older refresh from replacing a newer rate.
     const saved = await supabaseAdmin.from("store_settings").update({
-      bs_rate: rate, bcv_rate: rate, bcv_value_date: valueDate, bcv_checked_at: checkedAt, bcv_error: null,
+      bs_rate: rate, bcv_rate: rate, bcv_value_date: valueDate, bcv_checked_at: checkedAt,
     }).eq("id", true).or(`bcv_value_date.is.null,bcv_value_date.lte.${valueDate}`).select("id");
     if (saved.error) throw saved.error;
     if (!saved.data.length) throw new Error("BCV: ya se guardó una fecha posterior.");
+    await noteError(null);
     return { ok: true as const, applied: true as const, rate, valueDate };
   } catch (error) {
     console.error("BCV refresh failed:", error instanceof Error ? error.message : "Unknown error");
     const message = "No se pudo consultar el BCV. Se conserva la última tasa guardada.";
-    const saved = await supabaseAdmin.from("store_settings").update({ bcv_checked_at: checkedAt, bcv_error: message }).eq("id", true);
-    if (saved.error) console.error("BCV error status save failed:", saved.error.message);
+    const saved = await supabaseAdmin.from("store_settings").update({ bcv_checked_at: checkedAt }).eq("id", true);
+    if (saved.error) console.error("BCV check time save failed:", saved.error.message);
+    await noteError(message);
     return { ok: false as const, error: message };
   }
 }

@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { imageUrl, mapProduct, PRODUCT_SELECT, totalStock } from "@/lib/catalog";
+import { mapProduct, PRODUCT_SELECT, totalStock } from "@/lib/catalog";
+import { AdminImage } from "@/components/AdminImage";
 import { formatPrice } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/admin/prendas/")({
@@ -58,7 +59,7 @@ function AdminProducts() {
                 className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 py-4 transition-colors hover:bg-secondary/60 sm:px-3"
               >
                 <div className="h-20 w-16 shrink-0 overflow-hidden bg-secondary">
-                  {image && <img src={imageUrl(image.path)} alt="" loading="lazy" className="size-full object-cover" />}
+                  {image && <AdminImage path={image.path} alt="" className="size-full object-cover" />}
                 </div>
                 <div className="min-w-0">
                   <p className="truncate font-medium">{product.title}</p>
