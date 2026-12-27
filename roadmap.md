@@ -1,4 +1,4 @@
 # Roadmap
 
-- [ ] Datos reales de pago del usuario (banco, cédula/RIF, teléfono, correo Zelle, cuenta) — en espera del usuario; la página de pago muestra datos de relleno.
-- [ ] Reclamar la tienda Shopify — en espera del usuario.
+- [ ] Datos reales de pago (banco, cédula/RIF, teléfono, correo Zelle, cuenta) — en espera del usuario; ahora puede cargarlos él mismo en Administración → Ajustes.
+- [ ] Desconectar la tienda Shopify, que ya no se usa — solo si el usuario lo pide.
