@@ -118,7 +118,7 @@ function ProductPage() {
           {product.category && (
             <p className="mb-3 text-xs uppercase tracking-[0.25em] text-muted-foreground">{product.category}</p>
           )}
-          <h1 className="font-display text-4xl sm:text-5xl">{product.title}</h1>
+          <h1 className="font-display text-4xl font-bold uppercase leading-none sm:text-5xl">{product.title}</h1>
           <p className="mt-4 text-lg">{formatPrice(product.price)}</p>
           <p className="mt-6 max-w-md whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
             {product.description}

@@ -1,13 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { imageUrl, totalStock, type Product } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
+import { ArrowUpRight } from "lucide-react";
 
 export function ProductCard({ product }: { product: Product }) {
   const image = product.images[0];
   const soldOut = totalStock(product) === 0;
 
   return (
-    <article className="group flex flex-col">
+    <article className="group flex min-w-0 flex-col border border-foreground">
       <Link
         to="/product/$handle"
         params={{ handle: product.handle }}
@@ -23,26 +24,23 @@ export function ProductCard({ product }: { product: Product }) {
             className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
           />
         )}
-        {soldOut && (
-          <span className="absolute left-3 top-3 bg-background/90 px-3 py-1 text-[10px] uppercase tracking-[0.2em]">
-            Agotado
-          </span>
-        )}
+        <span className="absolute left-3 top-3 border border-foreground bg-background px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em]">{soldOut ? "Agotado" : product.category || "Colección"}</span>
+        <span className="absolute bottom-3 right-3 grid size-8 place-items-center bg-background text-foreground"><ArrowUpRight className="size-4" /></span>
       </Link>
-      <div className="mt-4 flex flex-1 flex-col">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3">
-          <h3 className="truncate text-sm font-medium">
+      <div className="flex flex-1 flex-col border-t border-foreground p-3 sm:p-5">
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:justify-between sm:gap-3">
+          <h3 className="min-w-0 text-xs font-bold uppercase tracking-tight sm:text-sm">
             <Link to="/product/$handle" params={{ handle: product.handle }}>
               {product.title}
             </Link>
           </h3>
-          <p className="shrink-0 text-sm text-muted-foreground">{formatPrice(product.price)}</p>
+          <p className="shrink-0 text-xs font-medium sm:text-sm">{formatPrice(product.price)}</p>
         </div>
-        <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{product.description}</p>
+        <p className="mt-3 text-[10px] uppercase tracking-widest text-muted-foreground">{product.variants.map((variant) => variant.size).join(" / ")}</p>
         <Link
           to="/product/$handle"
           params={{ handle: product.handle }}
-          className="mt-4 inline-flex h-10 items-center justify-center border border-foreground text-xs uppercase tracking-[0.2em] transition-colors hover:bg-foreground hover:text-background"
+          className="mt-5 inline-flex h-10 items-center justify-center border border-foreground text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors hover:bg-foreground hover:text-background"
         >
           {soldOut ? "Ver prenda" : "Elegir talla"}
         </Link>
@@ -58,7 +56,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
     );
   }
   return (
-    <div className="grid grid-cols-2 gap-x-5 gap-y-12 lg:grid-cols-3 lg:gap-x-8">
+    <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
       {products.map((product) => (
         <ProductCard key={product.id} product={product} />
       ))}

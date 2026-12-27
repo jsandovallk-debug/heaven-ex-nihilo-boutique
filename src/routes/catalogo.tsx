@@ -40,10 +40,10 @@ function Catalogo() {
   const { data: products } = useSuspenseQuery(productsQueryOptions);
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-24">
-      <header className="mb-14 max-w-xl">
-        <p className="text-xs uppercase tracking-[0.35em] text-muted-foreground">Colección</p>
-        <h1 className="mt-4 font-display text-5xl sm:text-6xl">Catálogo</h1>
+    <section className="mx-auto max-w-[1440px] px-5 py-12 sm:px-10 sm:py-20">
+      <header className="mb-10 border-b border-foreground pb-8">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Colección</p>
+        <h1 className="mt-4 font-display text-6xl font-bold uppercase leading-none sm:text-8xl">Catálogo</h1>
         <p className="mt-4 text-sm text-muted-foreground">
           {products.length} {products.length === 1 ? "prenda" : "prendas"}
         </p>

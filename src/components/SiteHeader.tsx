@@ -1,17 +1,42 @@
 import { Link } from "@tanstack/react-router";
 import { useSettings } from "@/hooks/useSettings";
 import { CartDrawer } from "@/components/CartDrawer";
+import { useEffect, useState } from "react";
+import { Pause, Play } from "lucide-react";
+import logo from "@/assets/heaven-logo.png.asset.json";
 
 export function SiteHeader() {
   const { brandName } = useSettings();
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPlaying(!preference.matches);
+    const update = () => setPlaying(!preference.matches);
+    preference.addEventListener("change", update);
+    return () => preference.removeEventListener("change", update);
+  }, []);
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/90 backdrop-blur-md">
-      <div className="mx-auto grid h-16 max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 sm:px-8">
+    <header className="sticky top-0 z-40 border-b border-foreground bg-background">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] bg-primary text-primary-foreground">
+        <div className="overflow-hidden py-2.5" aria-label="Heaven Ex Nihilo — tienda en línea">
+          <div className="announcement-track" data-playing={playing}>
+            {[0, 1].map((copy) => (
+              <div key={copy} aria-hidden={copy === 1} className="flex shrink-0 items-center gap-12 px-6 text-[10px] font-semibold uppercase tracking-[0.18em]">
+                <span>{brandName}</span><span>✦</span><span>Explora la colección</span><span>✦</span><span>Tu estilo. Tu forma.</span><span>✦</span><span>{brandName}</span><span>✦</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <button type="button" aria-label={playing ? "Pausar avisos" : "Reanudar avisos"} onClick={() => setPlaying((value) => !value)} className="grid w-10 place-items-center border-l border-primary-foreground/30">
+          {playing ? <Pause className="size-3" /> : <Play className="size-3" />}
+        </button>
+      </div>
+      <div className="mx-auto grid h-20 max-w-[1440px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 sm:px-10">
         <div className="flex min-w-0 items-center gap-8">
-          <Link to="/" className="truncate font-display text-xl tracking-wide sm:text-2xl">
-            {brandName}
+          <Link to="/" aria-label={`${brandName} — Inicio`} className="min-w-0 shrink-0">
+            <img src={logo.url} alt={brandName} width={526} height={166} className="brand-logo w-32 sm:w-44" />
           </Link>
-          <nav className="hidden items-center gap-6 text-xs uppercase tracking-[0.2em] text-muted-foreground sm:flex">
+          <nav className="ml-6 hidden items-center gap-8 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:flex">
             <Link
               to="/"
               activeOptions={{ exact: true }}
