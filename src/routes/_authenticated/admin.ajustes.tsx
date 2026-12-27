@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { mapSettings, type StoreSettings } from "@/lib/catalog";
+import { mapSettings, mapProduct, PRODUCT_SELECT, type StoreSettings } from "@/lib/catalog";
 import type { PaymentMethod } from "@/lib/payment-methods";
 import { updateBcvRate } from "@/lib/bcv.functions";
 import { formatBs } from "@/lib/format";
@@ -128,14 +128,14 @@ function SettingsForm({
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select("id, title")
+        .select(PRODUCT_SELECT)
         .eq("workshop_only", false)
         .eq("is_published", true)
         .order("position")
         .order("id")
         .limit(500);
       if (error) throw error;
-      return data;
+      return data.map(mapProduct);
     },
   });
 
@@ -285,6 +285,8 @@ function SettingsForm({
           </fieldset>
         </TabsContent>
         <TabsContent value="portada" className="mt-8 space-y-12">
+          {products.isError && <p role="alert" className="text-sm text-destructive">No se pudieron cargar las fotos. Intenta recargar la página.</p>}
+          {products.isPending && <p role="status">Cargando fotos…</p>}
           <HeroFields
             site={draft.site}
             onChange={setSite}

@@ -1,3 +1,5 @@
+import type { Product } from "./catalog";
+
 // Editable storefront texts and appearance, stored as one JSON value in store_settings.site_content.
 // parseSiteContent is the only reader: anything missing or invalid falls back to the defaults below.
 
@@ -14,6 +16,10 @@ export interface SiteLogo {
   width: number;
   height: number;
 }
+export interface HeroPhotoRef {
+  productId: string;
+  path: string;
+}
 export interface SiteContent {
   hero: {
     logo: SiteLogo | null;
@@ -26,6 +32,8 @@ export interface SiteContent {
     featuredProductId: string | null;
     /** Garments whose first photo takes turns on the cover; empty shows only the featured one. */
     slides: string[];
+    /** null preserves older garment selections; an array selects exact photos. */
+    photos: HeroPhotoRef[] | null;
     slideSeconds: number;
   };
   announcement: { enabled: boolean; messages: string[] };
@@ -59,7 +67,7 @@ export interface SiteContent {
 
 export const MAX_STEPS = 6;
 export const MAX_MESSAGES = 8;
-export const MAX_SLIDES = 6;
+export const MAX_SLIDES = 10;
 export const SLIDE_SECONDS = [3, 4, 5, 6, 8, 10] as const;
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
@@ -79,6 +87,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     ],
     featuredProductId: null,
     slides: [],
+    photos: null,
     slideSeconds: 5,
   },
   announcement: { enabled: true, messages: ["Explora la colección", "Tu estilo. Tu forma."] },
@@ -187,6 +196,15 @@ export function parseSiteContent(raw: unknown): SiteContent {
     ? [...new Set((hero["slides"] as unknown[]).filter((id): id is string => typeof id === "string" && UUID.test(id)))].slice(0, MAX_SLIDES)
     : d.hero.slides;
   const seconds = Number(hero["slideSeconds"]);
+  const photos = Array.isArray(hero["photos"])
+    ? (hero["photos"] as unknown[]).flatMap((value) => {
+        const ref = bag(value);
+        const productId = ref["productId"];
+        const path = ref["path"];
+        return typeof productId === "string" && UUID.test(productId) && typeof path === "string" && path.length > 0 && path.length <= 500
+          ? [{ productId, path }] : [];
+      }).filter((ref, index, all) => all.findIndex((other) => other.productId === ref.productId && other.path === ref.path) === index).slice(0, MAX_SLIDES)
+    : null;
 
   const messages = Array.isArray(bar["messages"])
     ? (bar["messages"] as unknown[])
@@ -220,6 +238,7 @@ export function parseSiteContent(raw: unknown): SiteContent {
       stats: [stat(0), stat(1), stat(2)],
       featuredProductId: typeof featured === "string" && UUID.test(featured) ? featured : null,
       slides,
+      photos,
       slideSeconds: Number.isFinite(seconds) && seconds > 0 ? Math.min(15, Math.max(3, Math.round(seconds))) : d.hero.slideSeconds,
     },
     announcement: { enabled: flag(bar["enabled"], d.announcement.enabled), messages },
@@ -297,4 +316,22 @@ export function pickHeroSlides<T extends { id: string; images: unknown[] }>(
   if (chosen.length > 0) return chosen;
   const featured = pickFeatured(products, hero.featuredProductId);
   return featured && featured.images.length > 0 ? [featured] : [];
+}
+
+/** Resolve only photos belonging to the public catalog, preserving the owner's exact order. */
+export function pickHeroPhotos(
+  products: Product[],
+  hero: Pick<SiteContent["hero"], "photos" | "slides" | "featuredProductId">,
+) {
+  const chosen = hero.photos === null
+    ? pickHeroSlides(products, hero).flatMap((product) => product.images[0] ? [{ product, image: product.images[0] }] : [])
+    : hero.photos.flatMap((ref) => {
+        const product = products.find((p) => p.id === ref.productId);
+        const image = product?.images.find((i) => i.path === ref.path);
+        return product && image ? [{ product, image }] : [];
+      });
+  if (chosen.length) return chosen.slice(0, MAX_SLIDES);
+  const product = products.find((p) => p.images.length > 0);
+  const image = product?.images[0];
+  return product && image ? [{ product, image }] : [];
 }

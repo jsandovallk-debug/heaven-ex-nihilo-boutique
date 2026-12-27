@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { ArrowUp, ArrowDown, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import logo from "@/assets/heaven-logo.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminImage } from "@/components/AdminImage";
-import { MAX_MESSAGES, MAX_SLIDES, MAX_STEPS, SLIDE_SECONDS, type SiteContent } from "@/lib/site-content";
+import { MAX_MESSAGES, MAX_SLIDES, MAX_STEPS, SLIDE_SECONDS, pickHeroPhotos, type HeroPhotoRef, type SiteContent } from "@/lib/site-content";
+import type { Product } from "@/lib/catalog";
 import { Checkbox } from "@/components/ui/checkbox";
 
 interface EditorProps {
@@ -78,7 +79,7 @@ export function HeroFields({
   onChange,
   products,
   autoStats,
-}: EditorProps & { products: Array<{ id: string; title: string }>; autoStats: [string, string] }) {
+}: EditorProps & { products: Product[]; autoStats: [string, string] }) {
   const patch = usePatch({ site, onChange });
   const { hero, catalog } = site;
   const setStat = (index: number, change: Partial<SiteContent["hero"]["stats"][number]>) => {
@@ -161,33 +162,7 @@ export function HeroFields({
       <HeroSlidesFields site={site} onChange={onChange} products={products} />
 
       <fieldset className="space-y-5">
-        <legend className={legendClass}>Prenda destacada y catálogo</legend>
-        <div className="pt-3">
-          <Field
-            id="heroFeatured"
-            label="Prenda destacada en la portada"
-            hint="Su primera foto aparece junto al titular cuando no eliges fotos que cambian solas."
-          >
-            <Select
-              value={hero.featuredProductId ?? "auto"}
-              onValueChange={(value) =>
-                patch("hero", { featuredProductId: value === "auto" ? null : value })
-              }
-            >
-              <SelectTrigger id="heroFeatured" className="max-w-md">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="auto">Automática · la primera del catálogo</SelectItem>
-                {products.map((product) => (
-                  <SelectItem key={product.id} value={product.id}>
-                    {product.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-        </div>
+        <legend className={legendClass}>Catálogo</legend>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field id="catalogTitle" label="Título del catálogo">
             <Input
@@ -215,71 +190,85 @@ function HeroSlidesFields({
   site,
   onChange,
   products,
-}: EditorProps & { products: Array<{ id: string; title: string }> }) {
+}: EditorProps & { products: Product[] }) {
   const patch = usePatch({ site, onChange });
-  const { slides, slideSeconds } = site.hero;
-  const full = slides.length >= MAX_SLIDES;
-  const missing = slides.filter((id) => !products.some((p) => p.id === id)).length;
+  const { slideSeconds } = site.hero;
+  const selected = site.hero.photos ?? pickHeroPhotos(products, site.hero).map(({ product, image }) => ({ productId: product.id, path: image.path }));
+  const full = selected.length >= MAX_SLIDES;
+  const setPhotos = (photos: HeroPhotoRef[]) => patch("hero", { photos, slides: [], featuredProductId: null });
+  const move = (index: number, direction: number) => {
+    const next = [...selected];
+    const target = index + direction;
+    const ref = next[index];
+    if (!ref || target < 0 || target >= next.length) return;
+    next.splice(index, 1);
+    next.splice(target, 0, ref);
+    setPhotos(next);
+  };
   return (
     <fieldset className="space-y-5">
-      <legend className={legendClass}>Fotos que cambian solas</legend>
+      <legend className={legendClass}>Fotos de la portada</legend>
       <p className={`${hintClass} pt-3`}>
-        Marca hasta {MAX_SLIDES} prendas: la primera foto de cada una se turna en la portada, en el
-        orden en que las marcas, y lleva a esa prenda. Con una sola o ninguna, la foto queda fija.
-        Los visitantes pueden pausarlas.
+        Elige hasta {MAX_SLIDES} fotos, incluso el frente y la espalda de una misma prenda.
+        Una foto queda fija; varias cambian solas. Sin selección, se muestra la primera foto disponible del catálogo.
       </p>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {products.map((product) => {
-          const position = slides.indexOf(product.id);
-          const checked = position >= 0;
-          return (
-            <li key={product.id}>
-              <label className="grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border border-border px-3 text-sm">
-                <Checkbox
-                  checked={checked}
-                  disabled={!checked && full}
-                  onCheckedChange={(next) =>
-                    patch("hero", {
-                      slides: next === true ? [...slides, product.id] : slides.filter((id) => id !== product.id),
-                    })
-                  }
-                />
-                <span className="min-w-0 truncate">{product.title}</span>
-                {checked && <span className="text-xs text-muted-foreground">Foto {position + 1}</span>}
-              </label>
-            </li>
-          );
-        })}
-      </ul>
-      {products.length === 0 && <p className={hintClass}>Aún no hay prendas visibles para elegir.</p>}
-      {missing > 0 && (
-        <button
-          type="button"
-          className="text-xs underline underline-offset-4"
-          onClick={() => patch("hero", { slides: slides.filter((id) => products.some((p) => p.id === id)) })}
-        >
-          Quitar {missing} {missing === 1 ? "prenda que ya no está visible" : "prendas que ya no están visibles"}
-        </button>
+      <p role="status" className="text-sm">{selected.length} de {MAX_SLIDES} fotos elegidas</p>
+      {selected.length > 0 && (
+        <div className="space-y-3">
+          <h3 className="text-sm font-semibold">Orden de las fotos elegidas</h3>
+          <ol className="space-y-2">
+            {selected.map((ref, index) => {
+              const product = products.find((p) => p.id === ref.productId);
+              const image = product?.images.find((i) => i.path === ref.path);
+              return (
+                <li key={`${ref.productId}:${ref.path}`} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 border border-border p-3 sm:grid-cols-[3.5rem_minmax(0,1fr)_auto]">
+                  <div className="aspect-[4/5] overflow-hidden bg-secondary">{image && <AdminImage path={image.path} alt={`Foto elegida ${index + 1}`} className="size-full object-contain" />}</div>
+                  <div className="min-w-0 text-sm"><p className="font-semibold">Foto {index + 1}</p><p className="truncate">{image ? `${product?.title} · ${image.alt || "Foto de prenda"}` : "Foto ya no disponible"}</p></div>
+                  <div className="col-span-2 flex justify-end gap-2 sm:col-span-1">
+                    <button type="button" className={iconButton} aria-label={`Subir foto ${index + 1}`} disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp className="size-4" /></button>
+                    <button type="button" className={iconButton} aria-label={`Bajar foto ${index + 1}`} disabled={index === selected.length - 1} onClick={() => move(index, 1)}><ArrowDown className="size-4" /></button>
+                    <button type="button" className={iconButton} aria-label={`Quitar foto ${index + 1}`} onClick={() => setPhotos(selected.filter((_, i) => i !== index))}><Trash2 className="size-4" /></button>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       )}
-      <Field id="heroSlideSeconds" label="Cambiar de foto cada">
-        <Select
-          value={String(slideSeconds)}
-          onValueChange={(value) => patch("hero", { slideSeconds: Number(value) })}
-        >
-          <SelectTrigger id="heroSlideSeconds" className="max-w-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {[...new Set([...SLIDE_SECONDS, slideSeconds])]
-              .sort((a, b) => a - b)
-              .map((seconds) => (
-                <SelectItem key={seconds} value={String(seconds)}>
-                  {seconds} segundos
-                </SelectItem>
-              ))}
-          </SelectContent>
+      <div className="space-y-5">
+        {products.map((product) => (
+          <div key={product.id} className="space-y-3">
+            <h3 className="text-sm font-semibold">{product.title}</h3>
+            {product.images.length === 0 && <p className={hintClass}>Esta prenda aún no tiene fotos.</p>}
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {product.images.map((image, index) => {
+                const position = selected.findIndex((ref) => ref.productId === product.id && ref.path === image.path);
+                const checked = position >= 0;
+                const label = `${product.title} · ${image.alt || `Foto ${index + 1}`}${image.color ? ` · ${image.color}` : ""}`;
+                return (
+                  <li key={image.path}>
+                    <label className={`block overflow-hidden border ${checked ? "border-foreground" : "border-border"}`}>
+                      <div className="aspect-[4/5] bg-secondary"><AdminImage path={image.path} alt={label} className="size-full object-contain" /></div>
+                      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 p-3 text-xs">
+                        <Checkbox aria-label={`Elegir ${label}`} checked={checked} disabled={!checked && full} onCheckedChange={(next) => setPhotos(next === true ? [...selected, { productId: product.id, path: image.path }].slice(0, MAX_SLIDES) : selected.filter((ref) => !(ref.productId === product.id && ref.path === image.path)))} />
+                        <span>{image.alt || `Foto ${index + 1}`}{image.color && ` · ${image.color}`}{checked && <span className="mt-1 block font-semibold">Foto {position + 1}</span>}</span>
+                      </div>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {products.length === 0 && <p className={hintClass}>Aún no hay prendas visibles para elegir.</p>}
+      {full && <p className={hintClass}>Llegaste a las {MAX_SLIDES} fotos. Quita una para elegir otra.</p>}
+      {selected.length > 1 && <Field id="heroSlideSeconds" label="Cambiar de foto cada">
+        <Select value={String(slideSeconds)} onValueChange={(value) => patch("hero", { slideSeconds: Number(value) })}>
+          <SelectTrigger id="heroSlideSeconds" className="max-w-xs"><SelectValue /></SelectTrigger>
+          <SelectContent>{[...new Set([...SLIDE_SECONDS, slideSeconds])].sort((a, b) => a - b).map((seconds) => <SelectItem key={seconds} value={String(seconds)}>{seconds} segundos</SelectItem>)}</SelectContent>
         </Select>
-      </Field>
+      </Field>}
     </fieldset>
   );
 }

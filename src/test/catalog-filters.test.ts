@@ -104,10 +104,10 @@ describe("cover photos that take turns", () => {
     expect(pickHeroSlides([], { slides: [A], featuredProductId: null })).toEqual([]);
   });
 
-  it("keeps at most six valid garments and a sensible speed", () => {
-    const many = Array.from({ length: 9 }, (_, i) => `${i}${A.slice(1)}`);
+  it("keeps at most ten valid garments and a sensible speed", () => {
+    const many = Array.from({ length: 12 }, (_, i) => `${i}${A.slice(1)}`);
     const site = parseSiteContent({ hero: { slides: [...many, many[0], "x", 3], slideSeconds: 0.2 } });
-    expect(site.hero.slides).toEqual(many.slice(0, 6));
+    expect(site.hero.slides).toEqual(many.slice(0, 10));
     expect(site.hero.slideSeconds).toBe(3);
     expect(parseSiteContent({ hero: { slideSeconds: 99 } }).hero.slideSeconds).toBe(15);
     expect(parseSiteContent({}).hero).toMatchObject({ slides: [], slideSeconds: 5 });

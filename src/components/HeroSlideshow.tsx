@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Pause, Play } from "lucide-react";
-import { imageUrl, type Product } from "@/lib/catalog";
+import { imageUrl, type Product, type ProductImage } from "@/lib/catalog";
 import { ProductImageZoom } from "@/components/ProductImageZoom";
 
 /** Cover photos that take turns. Visitors can stop them, and they never start with reduced motion. */
-export function HeroSlideshow({ slides, seconds }: { slides: Product[]; seconds: number }) {
+export function HeroSlideshow({ slides, seconds }: { slides: Array<{ product: Product; image: ProductImage }>; seconds: number }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const many = slides.length > 1;
@@ -22,8 +22,8 @@ export function HeroSlideshow({ slides, seconds }: { slides: Product[]; seconds:
   }, [playing, many, slides.length, seconds]);
 
   const active = index < slides.length ? index : 0;
-  const current = slides[active];
-  const photo = current?.images[0];
+  const current = slides[active]?.product;
+  const photo = slides[active]?.image;
   if (!current || !photo) return null;
 
   return (
@@ -34,13 +34,11 @@ export function HeroSlideshow({ slides, seconds }: { slides: Product[]; seconds:
           params={{ handle: current.handle }}
           className="group relative block aspect-[4/5] overflow-hidden rounded-3xl bg-secondary"
         >
-          {slides.map((slide, i) => {
-            const image = slide.images[0];
-            if (!image) return null;
+          {slides.map(({ product: slide, image }, i) => {
             const shown = i === active;
             return (
               <img
-                key={slide.id}
+                key={`${slide.id}:${image.path}`}
                 src={imageUrl(image.path)}
                 alt={shown ? image.alt || slide.title : ""}
                 aria-hidden={!shown}
@@ -62,9 +60,9 @@ export function HeroSlideshow({ slides, seconds }: { slides: Product[]; seconds:
       {many && (
         <div className="mt-3 flex items-center justify-between gap-3">
           <div role="group" aria-label="Fotos de la portada" className="flex flex-wrap">
-            {slides.map((slide, i) => (
+            {slides.map(({ product: slide, image }, i) => (
               <button
-                key={slide.id}
+                key={`${slide.id}:${image.path}`}
                 type="button"
                 aria-label={`Ver foto ${i + 1}: ${slide.title}`}
                 aria-current={i === active ? "true" : undefined}

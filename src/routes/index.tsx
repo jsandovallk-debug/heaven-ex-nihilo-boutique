@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { HowToOrder, ShippingGuide } from "@/components/StoreGuide";
 import { BrandLogo } from "@/components/BrandLogo";
-import { pickHeroSlides } from "@/lib/site-content";
+import { pickHeroPhotos } from "@/lib/site-content";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { ArrowUpRight } from "lucide-react";
 import { WorkshopSection } from "@/components/WorkshopSection";
@@ -56,7 +56,7 @@ function Index() {
   const settings = useSettings();
   const { hero, catalog, workshop, howToOrder, shipping } = settings.site;
   const { data: collections } = useSuspenseQuery(collectionsQueryOptions);
-  const slides = pickHeroSlides(products, hero);
+  const slides = pickHeroPhotos(products, hero);
   const shownCollections = collections.filter((c) => products.some((p) => p.collectionId === c.id));
   const activeMethods = settings.paymentMethods.filter((method) => method.enabled).length;
   const stats = [

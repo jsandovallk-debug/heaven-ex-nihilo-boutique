@@ -54,3 +54,6 @@
 - [x] Portada: fotos de varias prendas que cambian cada unos segundos, con pausa, configurable en Ajustes → Portada.
 - [x] Verificar las tres partes en computadora y teléfono sin modificar prendas reales.
 - [ ] Crear las colecciones reales, asignar las prendas y elegir las fotos de portada — lo define el usuario en Administración → Colecciones, Prendas y Ajustes → Portada.
+
+- [x] Unificar fotos de portada: elegir y ordenar hasta 10 fotos específicas con miniaturas, incluidas frente/espalda de la misma prenda.
+- [x] Verificar guardado y rotación de fotos específicas sin modificar datos reales.
