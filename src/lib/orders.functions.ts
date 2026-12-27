@@ -1,0 +1,49 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { createOrder } from "./orders.server";
+import { MAX_PROOF_BYTES, PAYMENT_METHOD_IDS, PROOF_MIME_TYPES } from "./payment-methods";
+
+const orderSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  phone: z.string().trim().min(7).max(30),
+  email: z.string().trim().email().max(200),
+  address: z.string().trim().min(5).max(500),
+  method: z.enum(PAYMENT_METHOD_IDS),
+  reference: z.string().trim().min(3).max(60),
+  trap: z.string().max(200),
+  items: z
+    .array(z.object({ variantId: z.string().startsWith("gid://shopify/ProductVariant/"), quantity: z.number().int().min(1).max(50) }))
+    .min(1)
+    .max(50),
+});
+
+export const submitOrder = createServerFn({ method: "POST" })
+  .inputValidator((data) => {
+    if (!(data instanceof FormData)) throw new Error("Solicitud inválida.");
+    const text = (key: string) => {
+      const value = data.get(key);
+      return typeof value === "string" ? value : "";
+    };
+    let items: unknown = [];
+    try {
+      items = JSON.parse(text("items"));
+    } catch {
+      throw new Error("Carrito inválido.");
+    }
+    const fields = orderSchema.parse({
+      name: text("name"),
+      phone: text("phone"),
+      email: text("email"),
+      address: text("address"),
+      method: text("method"),
+      reference: text("reference"),
+      trap: text("trap"),
+      items,
+    });
+    const proof = data.get("proof");
+    if (!(proof instanceof File) || proof.size === 0) throw new Error("Falta el comprobante de pago.");
+    if (proof.size > MAX_PROOF_BYTES) throw new Error("El comprobante supera los 5 MB.");
+    if (!PROOF_MIME_TYPES.includes(proof.type)) throw new Error("El comprobante debe ser una imagen o un PDF.");
+    return { ...fields, proof };
+  })
+  .handler(async ({ data }) => createOrder(data));

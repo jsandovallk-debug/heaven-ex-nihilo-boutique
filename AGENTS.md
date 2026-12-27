@@ -30,5 +30,6 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Store
-- Products, cart and checkout come from Shopify's Storefront API through `src/lib/shopify.ts` and the zustand cart in `src/stores/cartStore.ts`; never add mock products or hand-built checkout links (why: checkout only works through carts created by the API).
+- Products and cart come from Shopify's Storefront API through `src/lib/shopify.ts` and the zustand cart in `src/stores/cartStore.ts`; never add mock products (why: the catalog is managed in Shopify).
+- Checkout is the site's own `/pagar` page with manual local payments: `submitOrder` (`src/lib/orders.functions.ts`) re-prices the cart from Shopify, stores the order in `orders` and the proof in the private `payment-proofs` bucket; payment details live only in `src/lib/payment-methods.ts` (why: the owner chose local payments over Shopify checkout).
 - The brand name and tagline live only in `src/lib/brand.ts` (why: one place to rename).

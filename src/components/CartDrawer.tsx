@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Loader2, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -14,8 +15,7 @@ import { useCartStore } from "@/stores/cartStore";
 
 export function CartDrawer() {
   const [isOpen, setIsOpen] = useState(false);
-  const { items, isLoading, isSyncing, updateQuantity, removeItem, getCheckoutUrl, syncCart } =
-    useCartStore();
+  const { items, isLoading, isSyncing, updateQuantity, removeItem, syncCart } = useCartStore();
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = items.reduce(
     (sum, item) => sum + Number.parseFloat(item.price.amount) * item.quantity,
@@ -26,14 +26,6 @@ export function CartDrawer() {
   useEffect(() => {
     if (isOpen) void syncCart();
   }, [isOpen, syncCart]);
-
-  const handleCheckout = () => {
-    const checkoutUrl = getCheckoutUrl();
-    if (checkoutUrl) {
-      window.open(checkoutUrl, "_blank");
-      setIsOpen(false);
-    }
-  };
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -140,11 +132,13 @@ export function CartDrawer() {
                   </span>
                 </div>
                 <Button
-                  onClick={handleCheckout}
+                  asChild
                   className="h-12 w-full rounded-none text-xs uppercase tracking-[0.2em]"
                   disabled={items.length === 0 || isLoading || isSyncing}
                 >
-                  {isLoading || isSyncing ? <Loader2 className="size-4 animate-spin" /> : "Finalizar compra"}
+                  <Link to="/pagar" onClick={() => setIsOpen(false)}>
+                    Finalizar compra
+                  </Link>
                 </Button>
               </div>
             </>
