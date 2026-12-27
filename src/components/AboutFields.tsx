@@ -10,8 +10,8 @@ export function AboutFields(props: EditorProps) {
   const { about } = props.site;
   return (
     <>
-      <p className="text-sm text-muted-foreground">Presenta tu marca en su propia página. Los textos iniciales recogen tu mensaje de marca venezolana, propósito, calidad, atención y precio. Puedes ampliarlos o cambiarlos. El nombre y la posición del enlace se cambian en Menú.</p>
-      <Toggle id="aboutEnabled" label="Mostrar la página Quiénes somos" checked={about.enabled} onChange={(enabled) => patch("about", { enabled })} />
+      <p className="text-sm text-muted-foreground">Presenta tu marca en la página principal y en su propia página. Los textos iniciales recogen tu mensaje de marca venezolana, propósito, calidad, atención y precio. Puedes ampliarlos o cambiarlos. El nombre y la posición del enlace se cambian en Menú.</p>
+      <Toggle id="aboutEnabled" label="Mostrar Quiénes somos en inicio y en su página" checked={about.enabled} onChange={(enabled) => patch("about", { enabled })} />
       <fieldset className="space-y-5">
         <legend className={legendClass}>Presentación de la marca</legend>
         <Field id="aboutEyebrow" label="Frase sobre el título"><Input id="aboutEyebrow" maxLength={80} value={about.eyebrow} onChange={(e) => patch("about", { eyebrow: e.target.value })} /></Field>

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { AboutSection } from "@/components/AboutSection";
 import { HowToOrder, ShippingGuide } from "@/components/StoreGuide";
 import { BrandLogo } from "@/components/BrandLogo";
 import { pickHeroPhotos } from "@/lib/site-content";
@@ -141,6 +142,7 @@ function Index() {
       {workshop.enabled && <WorkshopSection />}
       {howToOrder.enabled && <HowToOrder />}
       {shipping.enabled && <ShippingGuide />}
+      <AboutSection />
       {settings.homeQuote && (
         <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
           <p className="max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
