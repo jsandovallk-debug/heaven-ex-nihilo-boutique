@@ -65,7 +65,12 @@ function AdminOrders() {
       await queryClient.invalidateQueries({ queryKey: ["admin"] });
       await queryClient.invalidateQueries({ queryKey: ["catalog"] });
     },
-    onError: () => toast.error("No se pudo actualizar el pedido."),
+    onError: (error) =>
+      toast.error(
+        error.message.includes("OWN_ORDER")
+          ? "No puedes aprobar un pedido hecho con tu propia cuenta. Debe hacerlo otro administrador."
+          : "No se pudo actualizar el pedido.",
+      ),
   });
 
   const openProof = async (path: string) => {
