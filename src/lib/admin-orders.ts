@@ -15,6 +15,7 @@ const lineSchema = z.object({
   variantTitle: z.string().default(""),
   quantity: z.number(),
   unitPrice: z.number(),
+  designId: z.string().optional(),
 });
 export type StoredOrderLine = z.infer<typeof lineSchema>;
 

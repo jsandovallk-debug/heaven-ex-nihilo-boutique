@@ -16,12 +16,14 @@ import { Route as CatalogoRouteImport } from './routes/catalogo'
 import { Route as ComoPedirRouteImport } from './routes/como-pedir'
 import { Route as EnviosRouteImport } from './routes/envios'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as TallerRouteImport } from './routes/taller'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedMiCuentaRouteImport } from './routes/_authenticated/mi-cuenta'
 import { Route as AuthenticatedPagarRouteImport } from './routes/_authenticated/pagar'
 import { Route as ProductHandleRouteImport } from './routes/product.$handle'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminAjustesRouteImport } from './routes/_authenticated/admin.ajustes'
+import { Route as AuthenticatedAdminTallerRouteImport } from './routes/_authenticated/admin.taller'
 import { Route as AuthenticatedAdminPrendasIndexRouteImport } from './routes/_authenticated/admin.prendas.index'
 import { Route as AuthenticatedAdminPrendasIdRouteImport } from './routes/_authenticated/admin.prendas.$id'
 import { Route as ApiPublicImgSplatRouteImport } from './routes/api/public/img/$'
@@ -61,6 +63,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TallerRoute = TallerRouteImport.update({
+  id: '/taller',
+  path: '/taller',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -90,6 +97,12 @@ const AuthenticatedAdminAjustesRoute =
   AuthenticatedAdminAjustesRouteImport.update({
     id: '/ajustes',
     path: '/ajustes',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminTallerRoute =
+  AuthenticatedAdminTallerRouteImport.update({
+    id: '/taller',
+    path: '/taller',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminPrendasIndexRoute =
@@ -122,11 +135,13 @@ export interface FileRoutesByFullPath {
   '/como-pedir': typeof ComoPedirRoute
   '/envios': typeof EnviosRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/taller': typeof TallerRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/mi-cuenta': typeof AuthenticatedMiCuentaRoute
   '/pagar': typeof AuthenticatedPagarRoute
   '/product/$handle': typeof ProductHandleRoute
   '/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
+  '/admin/taller': typeof AuthenticatedAdminTallerRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/prendas/$id': typeof AuthenticatedAdminPrendasIdRoute
   '/api/public/img/$': typeof ApiPublicImgSplatRoute
@@ -140,10 +155,12 @@ export interface FileRoutesByTo {
   '/como-pedir': typeof ComoPedirRoute
   '/envios': typeof EnviosRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/taller': typeof TallerRoute
   '/mi-cuenta': typeof AuthenticatedMiCuentaRoute
   '/pagar': typeof AuthenticatedPagarRoute
   '/product/$handle': typeof ProductHandleRoute
   '/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
+  '/admin/taller': typeof AuthenticatedAdminTallerRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/prendas/$id': typeof AuthenticatedAdminPrendasIdRoute
   '/api/public/img/$': typeof ApiPublicImgSplatRoute
@@ -159,11 +176,13 @@ export interface FileRoutesById {
   '/como-pedir': typeof ComoPedirRoute
   '/envios': typeof EnviosRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/taller': typeof TallerRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/mi-cuenta': typeof AuthenticatedMiCuentaRoute
   '/_authenticated/pagar': typeof AuthenticatedPagarRoute
   '/product/$handle': typeof ProductHandleRoute
   '/_authenticated/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
+  '/_authenticated/admin/taller': typeof AuthenticatedAdminTallerRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/prendas/$id': typeof AuthenticatedAdminPrendasIdRoute
   '/api/public/img/$': typeof ApiPublicImgSplatRoute
@@ -179,11 +198,13 @@ export interface FileRouteTypes {
     | '/como-pedir'
     | '/envios'
     | '/reset-password'
+    | '/taller'
     | '/admin'
     | '/mi-cuenta'
     | '/pagar'
     | '/product/$handle'
     | '/admin/ajustes'
+    | '/admin/taller'
     | '/admin/'
     | '/admin/prendas/$id'
     | '/api/public/img/$'
@@ -197,10 +218,12 @@ export interface FileRouteTypes {
     | '/como-pedir'
     | '/envios'
     | '/reset-password'
+    | '/taller'
     | '/mi-cuenta'
     | '/pagar'
     | '/product/$handle'
     | '/admin/ajustes'
+    | '/admin/taller'
     | '/admin'
     | '/admin/prendas/$id'
     | '/api/public/img/$'
@@ -215,11 +238,13 @@ export interface FileRouteTypes {
     | '/como-pedir'
     | '/envios'
     | '/reset-password'
+    | '/taller'
     | '/_authenticated/admin'
     | '/_authenticated/mi-cuenta'
     | '/_authenticated/pagar'
     | '/product/$handle'
     | '/_authenticated/admin/ajustes'
+    | '/_authenticated/admin/taller'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/prendas/$id'
     | '/api/public/img/$'
@@ -235,6 +260,7 @@ export interface RootRouteChildren {
   ComoPedirRoute: typeof ComoPedirRoute
   EnviosRoute: typeof EnviosRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  TallerRoute: typeof TallerRoute
   ProductHandleRoute: typeof ProductHandleRoute
   ApiPublicImgSplatRoute: typeof ApiPublicImgSplatRoute
   ApiPublicJobsBcvRoute: typeof ApiPublicJobsBcvRoute
@@ -291,6 +317,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/taller': {
+      id: '/taller'
+      path: '/taller'
+      fullPath: '/taller'
+      preLoaderRoute: typeof TallerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
@@ -333,6 +366,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminAjustesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/taller': {
+      id: '/_authenticated/admin/taller'
+      path: '/taller'
+      fullPath: '/admin/taller'
+      preLoaderRoute: typeof AuthenticatedAdminTallerRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/prendas/': {
       id: '/_authenticated/admin/prendas/'
       path: '/prendas'
@@ -366,6 +406,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAjustesRoute: typeof AuthenticatedAdminAjustesRoute
+  AuthenticatedAdminTallerRoute: typeof AuthenticatedAdminTallerRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminPrendasIdRoute: typeof AuthenticatedAdminPrendasIdRoute
   AuthenticatedAdminPrendasIndexRoute: typeof AuthenticatedAdminPrendasIndexRoute
@@ -373,6 +414,7 @@ interface AuthenticatedAdminRouteChildren {
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAjustesRoute: AuthenticatedAdminAjustesRoute,
+  AuthenticatedAdminTallerRoute: AuthenticatedAdminTallerRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminPrendasIdRoute: AuthenticatedAdminPrendasIdRoute,
   AuthenticatedAdminPrendasIndexRoute: AuthenticatedAdminPrendasIndexRoute,
@@ -404,6 +446,7 @@ const rootRouteChildren: RootRouteChildren = {
   ComoPedirRoute: ComoPedirRoute,
   EnviosRoute: EnviosRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  TallerRoute: TallerRoute,
   ProductHandleRoute: ProductHandleRoute,
   ApiPublicImgSplatRoute: ApiPublicImgSplatRoute,
   ApiPublicJobsBcvRoute: ApiPublicJobsBcvRoute,

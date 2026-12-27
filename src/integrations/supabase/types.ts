@@ -30,6 +30,77 @@ export type Database = {
         }
         Relationships: []
       }
+      customization_designs: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_path: string
+          id: string
+          notes: string
+          order_id: string | null
+          product_id: string
+          side: string
+          user_id: string
+          variant_id: string
+          width: number
+          x: number
+          y: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_path: string
+          id?: string
+          notes?: string
+          order_id?: string | null
+          product_id: string
+          side: string
+          user_id: string
+          variant_id: string
+          width: number
+          x: number
+          y: number
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          id?: string
+          notes?: string
+          order_id?: string | null
+          product_id?: string
+          side?: string
+          user_id?: string
+          variant_id?: string
+          width?: number
+          x?: number
+          y?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customization_designs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customization_designs_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customization_designs_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           created_at: string
@@ -178,6 +249,8 @@ export type Database = {
         Row: {
           category: string
           created_at: string
+          customization_enabled: boolean
+          customization_price: number | null
           description: string
           handle: string
           id: string
@@ -185,11 +258,14 @@ export type Database = {
           position: number
           price: number
           title: string
+          workshop_only: boolean
         }
         ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
+          customization_enabled?: boolean
+          customization_price?: number | null
           description?: string
           handle: string
           id?: string
@@ -197,10 +273,13 @@ export type Database = {
           position?: number
           price?: number
           title: string
+          workshop_only?: boolean
         }
         Update: {
           category?: string
           created_at?: string
+          customization_enabled?: boolean
+          customization_price?: number | null
           description?: string
           handle?: string
           id?: string
@@ -208,6 +287,7 @@ export type Database = {
           position?: number
           price?: number
           title?: string
+          workshop_only?: boolean
         }
         Relationships: []
       }

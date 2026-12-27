@@ -4,6 +4,7 @@ import { imageUrl } from "@/lib/catalog";
 import { HowToOrder, ShippingGuide } from "@/components/StoreGuide";
 import logo from "@/assets/heaven-logo.png.asset.json";
 import { ArrowUpRight } from "lucide-react";
+import { WorkshopSection } from "@/components/WorkshopSection";
 import { ProductGrid } from "@/components/ProductCard";
 import { useSettings } from "@/hooks/useSettings";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
@@ -23,9 +24,15 @@ export const Route = createFileRoute("/")({
     return {
       meta: [
         { title: `${name} — Colección y estilo propio` },
-        { name: "description", content: `${name}. ${tagline} Descubre la colección y compra en línea.` },
+        {
+          name: "description",
+          content: `${name}. ${tagline} Descubre la colección y compra en línea.`,
+        },
         { property: "og:title", content: `${name} — Colección y estilo propio` },
-        { property: "og:description", content: `${tagline} Descubre la colección y compra en línea.` },
+        {
+          property: "og:description",
+          content: `${tagline} Descubre la colección y compra en línea.`,
+        },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
       ],
@@ -51,22 +58,114 @@ function Index() {
     <>
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 md:grid-cols-2">
         <div>
-          <p className="mb-10 text-xs uppercase tracking-[0.18em] text-muted-foreground">{settings.homeEyebrow || "Heaven Ex Nihilo / Colección"}</p>
-          <img src={logo.url} alt={settings.brandName} width={526} height={166} className="brand-logo mb-7 w-full max-w-[460px]" />
-          <h1 className="text-[clamp(2.7rem,5vw,4.6rem)] leading-[1.02]">Tu estilo.<br />Desde cero.</h1>
-          <p className="mt-6 max-w-md text-sm leading-relaxed text-muted-foreground">{settings.brandTagline}</p>
-          <div className="mt-8 flex flex-wrap gap-3"><Link to="/catalogo" className="inline-flex items-center gap-5 rounded-full bg-primary px-6 py-4 text-sm font-semibold text-primary-foreground">Armar mi pedido <ArrowUpRight className="size-4" /></Link><Link to="/como-pedir" className="rounded-full border border-border px-6 py-4 text-sm font-semibold">Cómo pedir</Link></div>
-          <div className="mt-10 grid grid-cols-3 divide-x divide-border text-sm"><div className="pr-3"><strong className="text-lg">Al detal</strong><p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">Tu selección</p></div><div className="px-4"><strong className="text-lg">{settings.shippingCarrier}</strong><p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">Envíos</p></div><div className="pl-4"><strong className="text-lg">{settings.paymentMethods.filter((method) => method.enabled).length} métodos</strong><p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">Pago local</p></div></div>
+          <p className="mb-10 text-xs uppercase tracking-[0.18em] text-muted-foreground">
+            {settings.homeEyebrow || "Heaven Ex Nihilo / Colección"}
+          </p>
+          <img
+            src={logo.url}
+            alt={settings.brandName}
+            width={526}
+            height={166}
+            className="brand-logo mb-7 w-full max-w-[460px]"
+          />
+          <h1 className="text-[clamp(2.7rem,5vw,4.6rem)] leading-[1.02]">
+            Tu estilo.
+            <br />
+            Desde cero.
+          </h1>
+          <p className="mt-6 max-w-md text-sm leading-relaxed text-muted-foreground">
+            {settings.brandTagline}
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              to="/catalogo"
+              className="inline-flex items-center gap-5 rounded-full bg-primary px-6 py-4 text-sm font-semibold text-primary-foreground"
+            >
+              Armar mi pedido <ArrowUpRight className="size-4" />
+            </Link>
+            <Link
+              to="/taller"
+              className="rounded-full border border-border px-6 py-4 text-sm font-semibold"
+            >
+              Personalizar prenda
+            </Link>
+          </div>
+          <div className="mt-10 grid grid-cols-3 divide-x divide-border text-sm">
+            <div className="pr-3">
+              <strong className="text-lg">Al detal</strong>
+              <p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">
+                Tu selección
+              </p>
+            </div>
+            <div className="px-4">
+              <strong className="text-lg">{settings.shippingCarrier}</strong>
+              <p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">
+                Envíos
+              </p>
+            </div>
+            <div className="pl-4">
+              <strong className="text-lg">
+                {settings.paymentMethods.filter((method) => method.enabled).length} métodos
+              </strong>
+              <p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">
+                Pago local
+              </p>
+            </div>
+          </div>
         </div>
-        {featured && photo && <Link to="/product/$handle" params={{ handle: featured.handle }} className="group relative block overflow-hidden rounded-3xl bg-secondary"><img src={imageUrl(photo.path)} alt={photo.alt || featured.title} width={800} height={1000} fetchPriority="high" className="aspect-[4/5] w-full object-cover" /><div className="absolute bottom-5 left-5 right-5 flex items-center justify-between gap-4 rounded-full bg-background px-5 py-4 text-sm font-semibold"><span>{featured.title}</span><ArrowUpRight className="size-5 shrink-0" /></div></Link>}
+        {featured && photo && (
+          <Link
+            to="/product/$handle"
+            params={{ handle: featured.handle }}
+            className="group relative block overflow-hidden rounded-3xl bg-secondary"
+          >
+            <img
+              src={imageUrl(photo.path)}
+              alt={photo.alt || featured.title}
+              width={800}
+              height={1000}
+              fetchPriority="high"
+              className="aspect-[4/5] w-full object-cover"
+            />
+            <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between gap-4 rounded-full bg-background px-5 py-4 text-sm font-semibold">
+              <span>{featured.title}</span>
+              <ArrowUpRight className="size-5 shrink-0" />
+            </div>
+          </Link>
+        )}
       </section>
-      <section id="catalogo" className="store-section mx-auto max-w-6xl border-t border-border px-5 py-16 sm:px-8 sm:py-24">
-        <div className="mb-10 flex items-end justify-between gap-4"><div><p className="mb-4 text-xs uppercase tracking-[0.18em] text-muted-foreground">Elige. Combina. Hazlo tuyo.</p><h2 className="text-5xl leading-none sm:text-7xl">Catálogo<span className="ml-3 align-top text-sm tracking-normal">({products.length.toString().padStart(2, "0")})</span></h2></div><Link to="/catalogo" className="inline-flex items-center gap-2 text-xs font-semibold">Ver todo <ArrowUpRight className="size-4" /></Link></div>
+      <section
+        id="catalogo"
+        className="store-section mx-auto max-w-6xl border-t border-border px-5 py-16 sm:px-8 sm:py-24"
+      >
+        <div className="mb-10 flex items-end justify-between gap-4">
+          <div>
+            <p className="mb-4 text-xs uppercase tracking-[0.18em] text-muted-foreground">
+              Elige. Combina. Hazlo tuyo.
+            </p>
+            <h2 className="text-5xl leading-none sm:text-7xl">
+              Catálogo
+              <span className="ml-3 align-top text-sm tracking-normal">
+                ({products.length.toString().padStart(2, "0")})
+              </span>
+            </h2>
+          </div>
+          <Link to="/catalogo" className="inline-flex items-center gap-2 text-xs font-semibold">
+            Ver todo <ArrowUpRight className="size-4" />
+          </Link>
+        </div>
         <ProductGrid products={products} />
       </section>
+      <WorkshopSection />
       <HowToOrder />
       <ShippingGuide />
-      {settings.homeQuote && <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8"><p className="max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl">{settings.homeQuote}</p></section>}
+      {settings.homeQuote && (
+        <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
+          <p className="max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
+            {settings.homeQuote}
+          </p>
+        </section>
+      )}
     </>
   );
 }

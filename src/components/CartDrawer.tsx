@@ -11,7 +11,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { formatPrice } from "@/lib/format";
-import { cartTotal, useCartStore } from "@/stores/cartStore";
+import { cartItemKey, cartTotal, useCartStore } from "@/stores/cartStore";
 
 export function CartDrawer() {
   const [isOpen, setIsOpen] = useState(false);
@@ -48,7 +48,10 @@ export function CartDrawer() {
           {items.length === 0 ? (
             <div className="flex flex-1 items-center justify-center text-center">
               <div>
-                <ShoppingBag className="mx-auto mb-4 size-10 text-muted-foreground" strokeWidth={1} />
+                <ShoppingBag
+                  className="mx-auto mb-4 size-10 text-muted-foreground"
+                  strokeWidth={1}
+                />
                 <p className="text-sm text-muted-foreground">Aún no has agregado prendas.</p>
               </div>
             </div>
@@ -56,21 +59,37 @@ export function CartDrawer() {
             <>
               <ul className="min-h-0 flex-1 space-y-6 overflow-y-auto pr-1">
                 {items.map((item) => (
-                  <li key={item.variantId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-4">
+                  <li
+                    key={cartItemKey(item)}
+                    className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-4"
+                  >
                     <div className="h-24 w-20 shrink-0 overflow-hidden bg-secondary">
-                      {item.image && <img src={item.image} alt={item.title} className="size-full object-cover" />}
+                      {item.image && (
+                        <img src={item.image} alt={item.title} className="size-full object-cover" />
+                      )}
                     </div>
                     <div className="min-w-0">
                       <h4 className="truncate text-sm font-medium">{item.title}</h4>
                       <p className="text-xs text-muted-foreground">Talla {item.size}</p>
                       <p className="mt-1 text-sm">{formatPrice(item.price)}</p>
+                      {item.designId && (
+                        <p className="mt-1 break-words text-xs font-semibold">
+                          Personalizada · {item.designName} ·{" "}
+                          {item.designSide === "back" ? "Espalda" : "Frente"}
+                        </p>
+                      )}
+                      {item.designNotes && (
+                        <p className="mt-1 break-words text-xs text-muted-foreground">
+                          {item.designNotes}
+                        </p>
+                      )}
                       <div className="mt-2 flex items-center gap-1">
                         <Button
                           variant="outline"
                           size="icon"
                           className="size-7 rounded-none"
                           aria-label="Quitar uno"
-                          onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
+                          onClick={() => updateQuantity(cartItemKey(item), item.quantity - 1)}
                         >
                           <Minus className="size-3" />
                         </Button>
@@ -81,7 +100,7 @@ export function CartDrawer() {
                           className="size-7 rounded-none"
                           aria-label="Agregar uno"
                           disabled={item.quantity >= item.maxQuantity}
-                          onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
+                          onClick={() => updateQuantity(cartItemKey(item), item.quantity + 1)}
                         >
                           <Plus className="size-3" />
                         </Button>
@@ -92,7 +111,7 @@ export function CartDrawer() {
                       size="icon"
                       className="size-7 shrink-0"
                       aria-label={`Eliminar ${item.title}`}
-                      onClick={() => removeItem(item.variantId)}
+                      onClick={() => removeItem(cartItemKey(item))}
                     >
                       <Trash2 className="size-3.5" />
                     </Button>

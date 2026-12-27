@@ -1,6 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { fetchProductByHandle, fetchProducts, fetchStoreSettings } from "./catalog.server";
+import {
+  fetchProductByHandle,
+  fetchProducts,
+  fetchStoreSettings,
+  fetchWorkshopProducts,
+} from "./catalog.server";
 
 export const getProducts = createServerFn({ method: "GET" }).handler(async () => fetchProducts());
 
@@ -10,4 +15,8 @@ export const getProductByHandle = createServerFn({ method: "GET" })
 
 export const getStoreSettings = createServerFn({ method: "GET" }).handler(async () =>
   fetchStoreSettings(),
+);
+
+export const getWorkshopProducts = createServerFn({ method: "GET" }).handler(async () =>
+  fetchWorkshopProducts(),
 );

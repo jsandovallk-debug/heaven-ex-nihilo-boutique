@@ -16,6 +16,7 @@ import {
   parseOrderLines,
   type OrderStatus,
 } from "@/lib/admin-orders";
+import { OrderDesigns } from "@/components/OrderDesigns";
 import { formatPrice } from "@/lib/format";
 import { paymentMethodLabel } from "@/lib/payment-methods";
 
@@ -201,6 +202,7 @@ function AdminOrders() {
                     <p key={i}>
                       {line.quantity} × {line.title}
                       {line.variantTitle ? ` (${line.variantTitle})` : ""}
+                      {line.designId ? " · Personalizada" : ""}
                     </p>
                   ))}
                   <p className="pt-1 font-medium">
@@ -220,6 +222,7 @@ function AdminOrders() {
                   </button>
                 </div>
               </div>
+              {lines.some((l) => l.designId) && <OrderDesigns orderId={order.id} />}
               <TrackingEditor id={order.id} tracking={order.tracking_number} />
             </li>
           );

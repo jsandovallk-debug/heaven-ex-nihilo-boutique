@@ -20,3 +20,10 @@
 
 - [x] Preparar consulta del dólar BCV con fecha valor, aviso de fallo y conservación de tasa manual; verificar reglas y panel.
 - [x] Activar consulta automática BCV cada hora mediante Firecrawl, aplicando la tasa al llegar su fecha valor.
+
+- [x] Añadir Taller separado del catálogo, accesos en inicio y prendas habilitadas.
+- [x] Gestionar prendas base, habilitación y recargo fijo por prenda desde Administración.
+- [x] Vista previa frente/espalda, archivo privado y diseño vinculado a carrito/pedido.
+- [x] Verificar cobro fijo, inventario compartido, privacidad y recorrido del taller.
+
+- [ ] Habilitar las prendas reales del taller, sus fotos frente/espalda y sus recargos — el usuario puede definirlos en Administración → Taller; no se inventaron precios ni prendas base.

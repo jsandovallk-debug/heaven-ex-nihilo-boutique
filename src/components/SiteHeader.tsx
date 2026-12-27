@@ -58,7 +58,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
               className="brand-logo w-32 sm:w-44"
             />
           </Link>
-          <nav className="ml-6 hidden items-center gap-6 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:flex">
+          <nav className="ml-6 hidden items-center gap-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground lg:flex">
             <Link
               to="/"
               activeOptions={{ exact: true }}
@@ -74,6 +74,9 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
             >
               Catálogo
             </Link>
+            <Link to="/taller" className="hover:text-foreground">
+              Taller
+            </Link>
             <Link to="/como-pedir" className="hover:text-foreground">
               Cómo pedir
             </Link>
@@ -85,7 +88,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
         <div className="flex shrink-0 items-center gap-3">
           <Link
             to="/catalogo"
-            className="text-xs uppercase tracking-[0.2em] text-muted-foreground sm:hidden"
+            className="text-xs uppercase tracking-[0.2em] text-muted-foreground lg:hidden"
           >
             Catálogo
           </Link>
@@ -101,8 +104,9 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
       </div>
       <nav
         aria-label="Información de compra"
-        className="flex justify-center gap-8 border-t border-border py-3 text-xs font-semibold uppercase tracking-wider sm:hidden"
+        className="flex justify-center gap-8 border-t border-border py-3 text-xs font-semibold uppercase tracking-wider lg:hidden"
       >
+        <Link to="/taller">Taller</Link>
         <Link to="/como-pedir">Cómo pedir</Link>
         <Link to="/envios">Envíos</Link>
       </nav>

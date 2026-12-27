@@ -1,6 +1,9 @@
+import { personalizedPrice } from "./workshop";
+
 export interface RequestedLine {
   variantId: string;
   quantity: number;
+  designId?: string | undefined;
 }
 
 export interface CatalogVariant {
@@ -11,6 +14,9 @@ export interface CatalogVariant {
   currencyCode: string;
   /** Units left; when given, an order cannot ask for more. */
   stock?: number;
+  customizationEnabled?: boolean;
+  customizationPrice?: number | null;
+  workshopOnly?: boolean;
 }
 
 export interface OrderLine {
@@ -19,6 +25,7 @@ export interface OrderLine {
   variantTitle: string;
   quantity: number;
   unitPrice: number;
+  designId?: string | undefined;
 }
 
 export interface OrderSummary {
@@ -34,18 +41,29 @@ export function buildOrder(requested: RequestedLine[], catalog: CatalogVariant[]
   const lines: OrderLine[] = [];
   let currency: string | undefined;
   let totalCents = 0;
+  const totals = new Map<string, number>();
+  for (const line of requested)
+    totals.set(line.variantId, (totals.get(line.variantId) ?? 0) + line.quantity);
   for (const line of requested) {
     const variant = byId.get(line.variantId);
     if (!variant) throw new Error("Una de las prendas ya no está disponible.");
-    if (variant.stock !== undefined && line.quantity > variant.stock) {
+    if (variant.stock !== undefined && (totals.get(line.variantId) ?? 0) > variant.stock) {
       throw new Error(
         variant.stock === 0
           ? `${variant.productTitle} (${variant.title}) está agotado.`
           : `Solo quedan ${variant.stock} de ${variant.productTitle} (${variant.title}).`,
       );
     }
-    const unitCents = Math.round(Number.parseFloat(variant.amount) * 100);
-    if (currency && currency !== variant.currencyCode) throw new Error("Monedas distintas en el pedido.");
+    if (!line.designId && variant.workshopOnly)
+      throw new Error("Esta prenda requiere un diseño del taller.");
+    if (line.designId && !variant.customizationEnabled)
+      throw new Error("Esta prenda no admite personalización.");
+    const base = Number.parseFloat(variant.amount);
+    const unitCents = Math.round(
+      (line.designId ? personalizedPrice(base, variant.customizationPrice) : base) * 100,
+    );
+    if (currency && currency !== variant.currencyCode)
+      throw new Error("Monedas distintas en el pedido.");
     currency = variant.currencyCode;
     totalCents += unitCents * line.quantity;
     lines.push({
@@ -54,6 +72,7 @@ export function buildOrder(requested: RequestedLine[], catalog: CatalogVariant[]
       variantTitle: variant.title,
       quantity: line.quantity,
       unitPrice: unitCents / 100,
+      ...(line.designId ? { designId: line.designId } : {}),
     });
   }
   return { lines, total: totalCents / 100, currency: currency ?? "USD" };

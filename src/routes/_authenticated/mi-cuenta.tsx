@@ -4,6 +4,7 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { OrderDesigns } from "@/components/OrderDesigns";
 import { CustomerFields } from "@/components/CustomerFields";
 import { customerOrdersOptions, customerProfileOptions } from "@/lib/customer-queries";
 import {
@@ -245,6 +246,7 @@ function CustomerOrder({
           </p>
         </div>
       </div>
+      {parseOrderLines(order.items).some((l) => l.designId) && <OrderDesigns orderId={order.id} />}
       <div className="mt-6 flex flex-wrap gap-3">
         <button
           className={buttonClass}

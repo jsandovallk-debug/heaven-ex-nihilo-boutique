@@ -18,7 +18,7 @@ import { BRAND_NAME } from "@/lib/brand";
 import { formatBs, formatPrice, toBolivares } from "@/lib/format";
 import { submitOrder } from "@/lib/orders.functions";
 import { MAX_PROOF_BYTES, PROOF_MIME_TYPES, type PaymentMethodId } from "@/lib/payment-methods";
-import { cartTotal, useCartStore } from "@/stores/cartStore";
+import { cartItemKey, cartTotal, useCartStore } from "@/stores/cartStore";
 
 export const Route = createFileRoute("/_authenticated/pagar")({
   loader: ({ context }) =>
@@ -119,7 +119,13 @@ function Pagar() {
     formData.set("method", method);
     formData.set(
       "items",
-      JSON.stringify(items.map((i) => ({ variantId: i.variantId, quantity: i.quantity }))),
+      JSON.stringify(
+        items.map((i) => ({
+          variantId: i.variantId,
+          quantity: i.quantity,
+          ...(i.designId ? { designId: i.designId } : {}),
+        })),
+      ),
     );
     mutation.mutate(formData);
   };
@@ -277,7 +283,10 @@ function Pagar() {
           <h2 className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Tu pedido</h2>
           <ul className="mt-5 space-y-5">
             {items.map((item) => (
-              <li key={item.variantId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-4">
+              <li
+                key={cartItemKey(item)}
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-4"
+              >
                 <div className="h-20 w-16 shrink-0 overflow-hidden bg-secondary">
                   {item.image && <img src={item.image} alt="" className="size-full object-cover" />}
                 </div>
@@ -286,6 +295,17 @@ function Pagar() {
                   <p className="text-muted-foreground">
                     Talla {item.size} · Cant. {item.quantity}
                   </p>
+                  {item.designId && (
+                    <p className="mt-1 break-words text-xs font-semibold">
+                      Personalizada · {item.designName} ·{" "}
+                      {item.designSide === "back" ? "Espalda" : "Frente"}
+                    </p>
+                  )}
+                  {item.designNotes && (
+                    <p className="mt-1 break-words text-xs text-muted-foreground">
+                      {item.designNotes}
+                    </p>
+                  )}
                 </div>
                 <p className="shrink-0 text-sm">{formatPrice(item.price * item.quantity)}</p>
               </li>

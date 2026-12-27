@@ -20,6 +20,9 @@ export interface Product {
   category: string;
   price: number;
   isPublished: boolean;
+  customizationEnabled?: boolean;
+  customizationPrice?: number | null;
+  workshopOnly?: boolean;
   variants: ProductVariant[];
   images: ProductImage[];
 }
@@ -41,7 +44,7 @@ export interface StoreSettings {
 }
 
 export const PRODUCT_SELECT =
-  "id, handle, title, description, category, price, is_published, position, created_at, product_variants(id, size, stock, position), product_images(id, path, alt, position)";
+  "id, handle, title, description, category, price, is_published, customization_enabled, customization_price, workshop_only, position, created_at, product_variants(id, size, stock, position), product_images(id, path, alt, position)";
 
 export interface ProductRow {
   id: string;
@@ -51,6 +54,9 @@ export interface ProductRow {
   category: string;
   price: number;
   is_published: boolean;
+  customization_enabled?: boolean;
+  customization_price?: number | null;
+  workshop_only?: boolean;
   product_variants: Array<{ id: string; size: string; stock: number; position: number }>;
   product_images: Array<{ id: string; path: string; alt: string; position: number }>;
 }
@@ -64,6 +70,9 @@ export function mapProduct(row: ProductRow): Product {
     category: row.category,
     price: Number(row.price),
     isPublished: row.is_published,
+    customizationEnabled: row.customization_enabled ?? false,
+    customizationPrice: row.customization_price == null ? null : Number(row.customization_price),
+    workshopOnly: row.workshop_only ?? false,
     variants: [...row.product_variants]
       .sort((a, b) => a.position - b.position)
       .map((v) => ({ id: v.id, size: v.size, stock: v.stock })),

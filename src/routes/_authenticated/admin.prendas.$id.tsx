@@ -36,6 +36,9 @@ interface Draft {
   category: string;
   price: string;
   isPublished: boolean;
+  customizationEnabled: boolean;
+  customizationPrice: string;
+  workshopOnly: boolean;
   variants: VariantDraft[];
   images: ImageDraft[];
 }
@@ -52,6 +55,9 @@ function draftFrom(row: ProductRow | null): Draft {
       category: "",
       price: "",
       isPublished: true,
+      customizationEnabled: false,
+      customizationPrice: "",
+      workshopOnly: false,
       variants: ["S", "M", "L"].map((size) => ({ key: newKey(), id: null, size, stock: "0" })),
       images: [],
     };
@@ -62,6 +68,9 @@ function draftFrom(row: ProductRow | null): Draft {
     category: row.category,
     price: String(row.price),
     isPublished: row.is_published,
+    customizationEnabled: row.customization_enabled ?? false,
+    customizationPrice: row.customization_price == null ? "" : String(row.customization_price),
+    workshopOnly: row.workshop_only ?? false,
     variants: [...row.product_variants]
       .sort((a, b) => a.position - b.position)
       .map((v) => ({ key: v.id, id: v.id, size: v.size, stock: String(v.stock) })),
@@ -75,7 +84,17 @@ function draftFrom(row: ProductRow | null): Draft {
 function validate(draft: Draft): string | null {
   if (draft.title.trim().length < 2) return "Escribe el nombre de la prenda.";
   const price = Number(draft.price);
-  if (draft.price.trim() === "" || !Number.isFinite(price) || price < 0) return "Escribe un precio válido.";
+  if (draft.price.trim() === "" || !Number.isFinite(price) || price < 0)
+    return "Escribe un precio válido.";
+  if (
+    draft.customizationEnabled &&
+    (draft.customizationPrice.trim() === "" ||
+      !Number.isFinite(Number(draft.customizationPrice)) ||
+      Number(draft.customizationPrice) < 0)
+  )
+    return "Define el recargo fijo de personalización (puede ser 0).";
+  if (draft.workshopOnly && !draft.customizationEnabled)
+    return "Una prenda exclusiva del taller debe admitir personalización.";
   if (draft.variants.length === 0) return "Agrega al menos una talla.";
   const sizes = draft.variants.map((v) => v.size.trim().toLowerCase());
   if (sizes.some((s) => s === "")) return "Cada talla necesita un nombre.";
@@ -86,13 +105,21 @@ function validate(draft: Draft): string | null {
   return null;
 }
 
-async function saveProduct(productId: string | null, original: ProductRow | null, draft: Draft): Promise<string> {
+async function saveProduct(
+  productId: string | null,
+  original: ProductRow | null,
+  draft: Draft,
+): Promise<string> {
   const base = {
     title: draft.title.trim(),
     description: draft.description.trim(),
     category: draft.category.trim(),
     price: Number(draft.price),
     is_published: draft.isPublished,
+    customization_enabled: draft.customizationEnabled,
+    customization_price:
+      draft.customizationPrice.trim() === "" ? null : Number(draft.customizationPrice),
+    workshop_only: draft.workshopOnly,
   };
 
   let id = productId;
@@ -101,7 +128,11 @@ async function saveProduct(productId: string | null, original: ProductRow | null
     if (error) throw error;
   } else {
     const handle = slugify(base.title) || "prenda";
-    let created = await supabase.from("products").insert({ ...base, handle }).select("id").single();
+    let created = await supabase
+      .from("products")
+      .insert({ ...base, handle })
+      .select("id")
+      .single();
     if (created.error?.code === "23505") {
       created = await supabase
         .from("products")
@@ -114,7 +145,9 @@ async function saveProduct(productId: string | null, original: ProductRow | null
   }
 
   const keptVariantIds = new Set(draft.variants.flatMap((v) => (v.id ? [v.id] : [])));
-  const removedVariants = (original?.product_variants ?? []).filter((v) => !keptVariantIds.has(v.id));
+  const removedVariants = (original?.product_variants ?? []).filter(
+    (v) => !keptVariantIds.has(v.id),
+  );
   if (removedVariants.length > 0) {
     const { error } = await supabase
       .from("product_variants")
@@ -148,8 +181,13 @@ async function saveProduct(productId: string | null, original: ProductRow | null
   }
   for (const [position, image] of draft.images.entries()) {
     const { error } = image.id
-      ? await supabase.from("product_images").update({ position, alt: base.title }).eq("id", image.id)
-      : await supabase.from("product_images").insert({ product_id: id, path: image.path, alt: base.title, position });
+      ? await supabase
+          .from("product_images")
+          .update({ position, alt: base.title })
+          .eq("id", image.id)
+      : await supabase
+          .from("product_images")
+          .insert({ product_id: id, path: image.path, alt: base.title, position });
     if (error) throw error;
   }
   return id;
@@ -163,7 +201,11 @@ function AdminProductPage() {
     queryKey: ["admin", "product", id],
     enabled: !isNew,
     queryFn: async () => {
-      const { data, error } = await supabase.from("products").select(PRODUCT_SELECT).eq("id", id).maybeSingle();
+      const { data, error } = await supabase
+        .from("products")
+        .select(PRODUCT_SELECT)
+        .eq("id", id)
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -208,8 +250,13 @@ function ProductForm({ row }: { row: ProductRow | null }) {
       if (!row) void navigate({ to: "/admin/prendas/$id", params: { id: savedId }, replace: true });
     },
     onError: (error) => {
-      const duplicate = typeof error === "object" && error !== null && "code" in error && error.code === "23505";
-      setFormError(duplicate ? "Hay tallas repetidas en esta prenda." : "No se pudo guardar la prenda. Intenta de nuevo.");
+      const duplicate =
+        typeof error === "object" && error !== null && "code" in error && error.code === "23505";
+      setFormError(
+        duplicate
+          ? "Hay tallas repetidas en esta prenda."
+          : "No se pudo guardar la prenda. Intenta de nuevo.",
+      );
     },
   });
 
@@ -247,9 +294,12 @@ function ProductForm({ row }: { row: ProductRow | null }) {
         toast.error(`${file.name}: usa una foto JPG, PNG o WebP de hasta 5 MB.`);
         continue;
       }
-      const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+      const extension =
+        file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
       const path = `${crypto.randomUUID()}.${extension}`;
-      const { error } = await supabase.storage.from("product-images").upload(path, file, { contentType: file.type });
+      const { error } = await supabase.storage
+        .from("product-images")
+        .upload(path, file, { contentType: file.type });
       if (error) toast.error(`No se pudo subir ${file.name}.`);
       else added.push({ id: null, path });
     }
@@ -259,13 +309,19 @@ function ProductForm({ row }: { row: ProductRow | null }) {
   };
 
   const updateVariant = (key: string, patch: Partial<VariantDraft>) =>
-    setDraft((d) => ({ ...d, variants: d.variants.map((v) => (v.key === key ? { ...v, ...patch } : v)) }));
+    setDraft((d) => ({
+      ...d,
+      variants: d.variants.map((v) => (v.key === key ? { ...v, ...patch } : v)),
+    }));
 
   const busy = save.isPending || remove.isPending;
 
   return (
     <form onSubmit={handleSubmit} className="max-w-3xl">
-      <Link to="/admin/prendas" className="text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground">
+      <Link
+        to="/admin/prendas"
+        className="text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground"
+      >
         ← Prendas
       </Link>
       <h1 className="mt-5 font-display text-4xl">{row ? "Editar prenda" : "Nueva prenda"}</h1>
@@ -321,11 +377,59 @@ function ProductForm({ row }: { row: ProductRow | null }) {
         </div>
       </div>
 
+      <fieldset className="mt-12 rounded-2xl border p-5">
+        <legend className="px-2 text-sm font-semibold">Taller de personalización</legend>
+        <label className="flex items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={draft.customizationEnabled}
+            onChange={(e) => setDraft({ ...draft, customizationEnabled: e.target.checked })}
+          />
+          Permitir personalización de esta prenda
+        </label>
+        <label className="mt-4 flex items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={draft.workshopOnly}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                workshopOnly: e.target.checked,
+                customizationEnabled: e.target.checked ? true : draft.customizationEnabled,
+              })
+            }
+          />
+          Prenda base exclusiva del taller (no aparece en el catálogo)
+        </label>
+        <Label htmlFor="customization-price" className="mt-5 block">
+          Recargo fijo por unidad (US$)
+        </Label>
+        <Input
+          id="customization-price"
+          className="mt-2"
+          type="number"
+          min="0"
+          step="0.01"
+          value={draft.customizationPrice}
+          onChange={(e) => setDraft({ ...draft, customizationPrice: e.target.value })}
+        />
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+          El total es el precio de la prenda más este recargo por cada unidad. Usa el nombre o las
+          tallas para indicar el color de las prendas base. En Fotos, coloca primero el frente y
+          luego la espalda para la vista previa del taller.
+        </p>
+      </fieldset>
+
       <fieldset className="mt-12">
-        <legend className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Tallas e inventario</legend>
+        <legend className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
+          Tallas e inventario
+        </legend>
         <ul className="mt-5 space-y-3">
           {draft.variants.map((variant, index) => (
-            <li key={variant.key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3">
+            <li
+              key={variant.key}
+              className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3"
+            >
               <div className="space-y-2">
                 <Label htmlFor={`size-${variant.key}`}>Talla {index + 1}</Label>
                 <Input
@@ -347,7 +451,12 @@ function ProductForm({ row }: { row: ProductRow | null }) {
               <button
                 type="button"
                 aria-label={`Quitar talla ${variant.size || index + 1}`}
-                onClick={() => setDraft({ ...draft, variants: draft.variants.filter((v) => v.key !== variant.key) })}
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    variants: draft.variants.filter((v) => v.key !== variant.key),
+                  })
+                }
                 className="inline-flex size-9 items-center justify-center border border-border hover:border-foreground"
               >
                 <Trash2 className="size-4" />
@@ -358,7 +467,10 @@ function ProductForm({ row }: { row: ProductRow | null }) {
         <button
           type="button"
           onClick={() =>
-            setDraft({ ...draft, variants: [...draft.variants, { key: newKey(), id: null, size: "", stock: "0" }] })
+            setDraft({
+              ...draft,
+              variants: [...draft.variants, { key: newKey(), id: null, size: "", stock: "0" }],
+            })
           }
           className="mt-4 inline-flex items-center gap-2 text-sm underline underline-offset-4"
         >
@@ -368,13 +480,19 @@ function ProductForm({ row }: { row: ProductRow | null }) {
 
       <fieldset className="mt-12">
         <legend className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Fotos</legend>
-        <p className="mt-3 text-sm text-muted-foreground">La primera foto es la principal. JPG, PNG o WebP, hasta 5 MB.</p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          La primera foto es la principal. JPG, PNG o WebP, hasta 5 MB.
+        </p>
         {draft.images.length > 0 && (
           <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {draft.images.map((image, index) => (
               <li key={image.path}>
                 <div className="aspect-[4/5] overflow-hidden bg-secondary">
-                  <img src={imageUrl(image.path)} alt={`Foto ${index + 1}`} className="size-full object-cover" />
+                  <img
+                    src={imageUrl(image.path)}
+                    alt={`Foto ${index + 1}`}
+                    className="size-full object-cover"
+                  />
                 </div>
                 <div className="mt-2 flex justify-between gap-2 text-xs">
                   {index === 0 ? (
@@ -384,7 +502,10 @@ function ProductForm({ row }: { row: ProductRow | null }) {
                       type="button"
                       className="underline underline-offset-4"
                       onClick={() =>
-                        setDraft({ ...draft, images: [image, ...draft.images.filter((i) => i.path !== image.path)] })
+                        setDraft({
+                          ...draft,
+                          images: [image, ...draft.images.filter((i) => i.path !== image.path)],
+                        })
                       }
                     >
                       Hacer principal
@@ -394,7 +515,12 @@ function ProductForm({ row }: { row: ProductRow | null }) {
                     type="button"
                     className="underline underline-offset-4"
                     aria-label={`Quitar foto ${index + 1}`}
-                    onClick={() => setDraft({ ...draft, images: draft.images.filter((i) => i.path !== image.path) })}
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        images: draft.images.filter((i) => i.path !== image.path),
+                      })
+                    }
                   >
                     Quitar
                   </button>
@@ -437,7 +563,8 @@ function ProductForm({ row }: { row: ProductRow | null }) {
             type="button"
             disabled={busy}
             onClick={() => {
-              if (window.confirm(`¿Eliminar "${row.title}"? No se puede deshacer.`)) remove.mutate();
+              if (window.confirm(`¿Eliminar "${row.title}"? No se puede deshacer.`))
+                remove.mutate();
             }}
             className="text-sm text-destructive underline underline-offset-4 disabled:opacity-50"
           >

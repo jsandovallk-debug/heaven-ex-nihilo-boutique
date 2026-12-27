@@ -9,8 +9,8 @@ export const profileSchema = z.object({
   shipping_city: z.string().trim().min(2).max(100),
   zoom_office: z.string().trim().min(2).max(200),
 });
-export function authDestination(value: unknown): "/pagar" | "/admin" | "/mi-cuenta" {
-  return value === "/pagar" || value === "/admin" ? value : "/mi-cuenta";
+export function authDestination(value: unknown): "/pagar" | "/admin" | "/mi-cuenta" | "/taller" {
+  return value === "/pagar" || value === "/admin" || value === "/taller" ? value : "/mi-cuenta";
 }
 export function canReplaceProof(status: string) {
   return status === "pendiente";

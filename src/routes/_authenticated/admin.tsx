@@ -15,7 +15,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminLayout,
 });
 
-const navClass = "border-b border-transparent pb-1 text-muted-foreground transition-colors hover:text-foreground";
+const navClass =
+  "border-b border-transparent pb-1 text-muted-foreground transition-colors hover:text-foreground";
 const activeNav = { className: "border-foreground text-foreground" };
 
 function AdminLayout() {
@@ -35,8 +36,8 @@ function AdminLayout() {
       <section className="mx-auto max-w-md px-5 py-24 text-center sm:px-8">
         <h1 className="font-display text-4xl">Sin acceso</h1>
         <p className="mt-5 text-sm text-muted-foreground">
-          La cuenta <span className="text-foreground">{user.email}</span> no está autorizada para administrar la
-          tienda. Entra con una cuenta autorizada.
+          La cuenta <span className="text-foreground">{user.email}</span> no está autorizada para
+          administrar la tienda. Entra con una cuenta autorizada.
         </p>
         <button
           type="button"
@@ -53,13 +54,23 @@ function AdminLayout() {
     <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
       <div className="flex flex-col gap-5 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.35em] text-muted-foreground">Administración</p>
+          <p className="text-xs uppercase tracking-[0.35em] text-muted-foreground">
+            Administración
+          </p>
           <nav className="mt-4 flex flex-wrap gap-x-7 gap-y-2 text-xs uppercase tracking-[0.2em]">
-            <Link to="/admin" activeOptions={{ exact: true }} activeProps={activeNav} className={navClass}>
+            <Link
+              to="/admin"
+              activeOptions={{ exact: true }}
+              activeProps={activeNav}
+              className={navClass}
+            >
               Pedidos
             </Link>
             <Link to="/admin/prendas" activeProps={activeNav} className={navClass}>
               Prendas
+            </Link>
+            <Link to="/admin/taller" activeProps={activeNav} className={navClass}>
+              Taller
             </Link>
             <Link to="/admin/ajustes" activeProps={activeNav} className={navClass}>
               Ajustes
@@ -68,7 +79,11 @@ function AdminLayout() {
         </div>
         <div className="flex min-w-0 items-center gap-4 text-xs text-muted-foreground">
           <span className="truncate">{user.email}</span>
-          <button type="button" onClick={() => void handleSignOut()} className="shrink-0 underline underline-offset-4 hover:text-foreground">
+          <button
+            type="button"
+            onClick={() => void handleSignOut()}
+            className="shrink-0 underline underline-offset-4 hover:text-foreground"
+          >
             Cerrar sesión
           </button>
         </div>

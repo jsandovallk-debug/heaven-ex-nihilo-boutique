@@ -43,6 +43,13 @@
       "when": 1798347914444,
       "tag": "0005_bcv_rate_metadata",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798349068791,
+      "tag": "0006_customization_workshop",
+      "breakpoints": true
     }
   ]
 }

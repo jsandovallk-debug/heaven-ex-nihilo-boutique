@@ -15,11 +15,17 @@ export const Route = createFileRoute("/product/$handle")({
       context.queryClient.ensureQueryData(settingsQueryOptions),
     ]);
     if (!product) throw notFound();
-    return { title: product.title, description: product.description, brandName: settings.brandName };
+    return {
+      title: product.title,
+      description: product.description,
+      brandName: settings.brandName,
+    };
   },
   head: ({ loaderData }) => {
     if (!loaderData) {
-      return { meta: [{ title: `Producto — ${BRAND_NAME}` }, { name: "robots", content: "noindex" }] };
+      return {
+        meta: [{ title: `Producto — ${BRAND_NAME}` }, { name: "robots", content: "noindex" }],
+      };
     }
     const title = `${loaderData.title} — ${loaderData.brandName}`;
     return {
@@ -42,7 +48,10 @@ export const Route = createFileRoute("/product/$handle")({
   notFoundComponent: () => (
     <div className="py-32 text-center">
       <p className="text-sm text-muted-foreground">No encontramos este producto.</p>
-      <Link to="/catalogo" className="mt-6 inline-block border-b border-foreground pb-1 text-xs uppercase tracking-[0.2em]">
+      <Link
+        to="/catalogo"
+        className="mt-6 inline-block border-b border-foreground pb-1 text-xs uppercase tracking-[0.2em]"
+      >
         Volver al catálogo
       </Link>
     </div>
@@ -80,7 +89,10 @@ function ProductPage() {
 
   return (
     <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-16">
-      <Link to="/catalogo" className="text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground">
+      <Link
+        to="/catalogo"
+        className="text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground"
+      >
         ← Catálogo
       </Link>
       <div className="mt-8 grid gap-10 md:grid-cols-2 md:gap-16">
@@ -107,7 +119,12 @@ function ProductPage() {
                   onClick={() => setImageIndex(i)}
                   className={`h-20 w-16 overflow-hidden border ${i === imageIndex ? "border-foreground" : "border-transparent"}`}
                 >
-                  <img src={imageUrl(img.path)} alt="" loading="lazy" className="size-full object-cover" />
+                  <img
+                    src={imageUrl(img.path)}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-cover"
+                  />
                 </button>
               ))}
             </div>
@@ -116,9 +133,13 @@ function ProductPage() {
 
         <div className="md:sticky md:top-28 md:self-start">
           {product.category && (
-            <p className="mb-3 text-xs uppercase tracking-[0.25em] text-muted-foreground">{product.category}</p>
+            <p className="mb-3 text-xs uppercase tracking-[0.25em] text-muted-foreground">
+              {product.category}
+            </p>
           )}
-          <h1 className="font-display text-4xl font-bold uppercase leading-none sm:text-5xl">{product.title}</h1>
+          <h1 className="font-display text-4xl font-bold uppercase leading-none sm:text-5xl">
+            {product.title}
+          </h1>
           <p className="mt-4 text-lg">{formatPrice(product.price)}</p>
           <p className="mt-6 max-w-md whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
             {product.description}
@@ -154,18 +175,30 @@ function ProductPage() {
             </p>
           )}
 
-          <button
-            type="button"
-            onClick={handleAdd}
-            disabled={allSoldOut || !selected || selected.stock === 0}
-            className="mt-10 inline-flex h-13 w-full items-center justify-center bg-primary text-xs uppercase tracking-[0.25em] text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50 sm:max-w-sm"
-          >
-            {allSoldOut || selected?.stock === 0
-              ? "Agotado"
-              : !selected
-                ? "Elige una talla"
-                : "Agregar al carrito"}
-          </button>
+          {product.customizationEnabled && (
+            <Link
+              to="/taller"
+              search={{ prenda: product.id }}
+              className="mt-6 block text-sm font-semibold underline underline-offset-4"
+            >
+              Personalizar esta prenda en el taller
+            </Link>
+          )}
+
+          {!product.workshopOnly && (
+            <button
+              type="button"
+              onClick={handleAdd}
+              disabled={allSoldOut || !selected || selected.stock === 0}
+              className="mt-10 inline-flex h-13 w-full items-center justify-center bg-primary text-xs uppercase tracking-[0.25em] text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50 sm:max-w-sm"
+            >
+              {allSoldOut || selected?.stock === 0
+                ? "Agotado"
+                : !selected
+                  ? "Elige una talla"
+                  : "Agregar al carrito"}
+            </button>
+          )}
         </div>
       </div>
     </section>

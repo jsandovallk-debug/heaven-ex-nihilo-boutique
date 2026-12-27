@@ -11,6 +11,14 @@ export interface CartItem {
   quantity: number;
   /** Units in stock when the garment was added; the cart never holds more. */
   maxQuantity: number;
+  designId?: string;
+  designName?: string;
+  designSide?: string;
+  designNotes?: string;
+}
+
+export function cartItemKey(item: Pick<CartItem, "variantId" | "designId">): string {
+  return item.designId ? `${item.variantId}:${item.designId}` : item.variantId;
 }
 
 interface CartStore {
@@ -28,12 +36,17 @@ export const useCartStore = create<CartStore>()(
       items: [],
 
       addItem: (item) => {
-        const existing = get().items.find((i) => i.variantId === item.variantId);
+        const existing = get().items.find((i) => cartItemKey(i) === cartItemKey(item));
+        const totalForSize = get()
+          .items.filter((i) => i.variantId === item.variantId)
+          .reduce((sum, i) => sum + i.quantity, 0);
         const quantity = (existing?.quantity ?? 0) + 1;
-        if (quantity > item.maxQuantity) return false;
+        if (totalForSize + 1 > item.maxQuantity) return false;
         set({
           items: existing
-            ? get().items.map((i) => (i.variantId === item.variantId ? { ...i, ...item, quantity } : i))
+            ? get().items.map((i) =>
+                cartItemKey(i) === cartItemKey(item) ? { ...i, ...item, quantity } : i,
+              )
             : [...get().items, { ...item, quantity }],
         });
         return true;
@@ -46,12 +59,30 @@ export const useCartStore = create<CartStore>()(
         }
         set({
           items: get().items.map((i) =>
-            i.variantId === variantId ? { ...i, quantity: Math.min(quantity, i.maxQuantity) } : i,
+            cartItemKey(i) === variantId
+              ? {
+                  ...i,
+                  quantity: Math.min(
+                    quantity,
+                    Math.max(
+                      1,
+                      i.maxQuantity -
+                        get()
+                          .items.filter(
+                            (other) =>
+                              other.variantId === i.variantId && cartItemKey(other) !== variantId,
+                          )
+                          .reduce((sum, other) => sum + other.quantity, 0),
+                    ),
+                  ),
+                }
+              : i,
           ),
         });
       },
 
-      removeItem: (variantId) => set({ items: get().items.filter((i) => i.variantId !== variantId) }),
+      removeItem: (variantId) =>
+        set({ items: get().items.filter((i) => cartItemKey(i) !== variantId) }),
       clearCart: () => set({ items: [] }),
     }),
     {

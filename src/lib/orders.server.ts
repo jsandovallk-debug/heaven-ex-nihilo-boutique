@@ -47,7 +47,9 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
 
   const variantsRead = await supabaseAdmin
     .from("product_variants")
-    .select("id, size, stock, products!inner(title, price, is_published)")
+    .select(
+      "id, size, stock, products!inner(title, price, is_published, customization_enabled, customization_price, workshop_only)",
+    )
     .in(
       "id",
       input.items.map((i) => i.variantId),
@@ -65,8 +67,31 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
       amount: String(v.products.price),
       currencyCode: CURRENCY,
       stock: v.stock,
+      customizationEnabled: v.products.customization_enabled,
+      customizationPrice: v.products.customization_price,
+      workshopOnly: v.products.workshop_only,
     }));
 
+  const designIds = input.items.flatMap((i) => (i.designId ? [i.designId] : []));
+  if (designIds.length) {
+    const read = await supabaseAdmin
+      .from("customization_designs")
+      .select("id,variant_id,user_id,order_id")
+      .in("id", designIds)
+      .eq("user_id", input.userId)
+      .is("order_id", null);
+    if (
+      read.error ||
+      new Set(designIds).size !== designIds.length ||
+      input.items.some(
+        (i) =>
+          i.designId &&
+          !read.data?.some((d) => d.id === i.designId && d.variant_id === i.variantId),
+      )
+    ) {
+      return { ok: false, error: "Un diseño no está disponible para tu cuenta. Vuelve al taller." };
+    }
+  }
   let order: OrderSummary;
   try {
     order = buildOrder(input.items, catalog);
@@ -119,6 +144,10 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
     if (placed.error.message.includes("OUT_OF_STOCK")) {
       return { ok: false, error: "Una de las prendas se acaba de agotar. Revisa tu carrito." };
     }
+    if (placed.error.message.includes("PRICE_CHANGED"))
+      return { ok: false, error: "El precio cambió. Revisa el pedido antes de pagar de nuevo." };
+    if (placed.error.message.includes("DESIGN_"))
+      return { ok: false, error: "Tu diseño ya no está disponible. Vuelve al taller." };
     console.error("Order insert failed:", placed.error.message);
     return { ok: false, error: "No pudimos registrar tu pedido. Intenta de nuevo." };
   }
