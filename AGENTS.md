@@ -36,6 +36,6 @@ use the editor.
 - The admin panel lives under `src/routes/_authenticated/admin*` and talks to the database with the browser client; access is enforced by RLS with `has_role(..., 'admin')`, and admins are granted by email through `admin_emails` + `claim_admin()` (why: RLS is the security boundary, the route guard only picks the UI).
 - Product photos are in the private `product-images` bucket and served by `/api/public/img/$` (why: the workspace blocks public buckets).
 - `src/lib/brand.ts` holds only fallback brand texts; live values come from `store_settings`.
-- BCV refreshes use the authenticated managed hourly route and an admin-only server function; persist USD, value date and failure status in `store_settings`, retaining the last valid rate on failure. General settings saves must not overwrite the synchronized rate (why: all price displays share one source).
+- BCV refreshes have an authenticated managed callback and an admin-only server function; persist USD, value date and failure status in `store_settings`, retaining the last valid rate on failure. General settings saves must not overwrite a synchronized rate; retain manual entry until the first successful sync (why: all price displays share one source).
 
 - Customer pages and checkout live under `_authenticated`; customer server functions enforce the verified user and RLS, and proof replacement is atomic and pending-only. Order ownership is never inferred from a supplied email (why: customers must only access their own purchases).

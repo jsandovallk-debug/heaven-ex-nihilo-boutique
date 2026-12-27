@@ -18,4 +18,5 @@
 
 - [ ] Confirmar recepción de correos de alta y recuperación en un buzón real — requiere que el usuario pruebe su correo.
 
-- [ ] Automatizar la tasa USD del BCV, mostrar fecha y errores en Ajustes y verificar la consulta y la actualización programada.
+- [x] Preparar consulta del dólar BCV con fecha valor, aviso de fallo y conservación de tasa manual; verificar reglas y panel.
+- [ ] Activar consulta automática BCV y su horario — la conexión directa falla por el certificado del BCV y el usuario rechazó conectar Firecrawl; no se creó ningún horario.
