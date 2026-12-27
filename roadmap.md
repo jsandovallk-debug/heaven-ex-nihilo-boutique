@@ -17,3 +17,5 @@
 - [x] Verificar privacidad, reglas, navegación y recorrido de cliente.
 
 - [ ] Confirmar recepción de correos de alta y recuperación en un buzón real — requiere que el usuario pruebe su correo.
+
+- [ ] Automatizar la tasa USD del BCV, mostrar fecha y errores en Ajustes y verificar la consulta y la actualización programada.

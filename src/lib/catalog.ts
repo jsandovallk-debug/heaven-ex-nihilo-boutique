@@ -30,6 +30,10 @@ export interface StoreSettings {
   homeEyebrow: string;
   homeQuote: string;
   bsRate: number | null;
+  bcvRate: number | null;
+  bcvValueDate: string | null;
+  bcvCheckedAt: string | null;
+  bcvError: string | null;
   paymentMethods: PaymentMethod[];
   whatsappNumber: string;
   shippingCarrier: string;
@@ -75,6 +79,10 @@ export interface SettingsRow {
   home_eyebrow: string;
   home_quote: string;
   bs_rate: number | null;
+  bcv_rate?: number | null;
+  bcv_value_date?: string | null;
+  bcv_checked_at?: string | null;
+  bcv_error?: string | null;
   payment_methods: unknown;
   whatsapp_number?: string;
   shipping_carrier?: string;
@@ -88,6 +96,10 @@ export function mapSettings(row: SettingsRow | null): StoreSettings {
     homeEyebrow: row?.home_eyebrow ?? "",
     homeQuote: row?.home_quote ?? "",
     bsRate: row?.bs_rate != null ? Number(row.bs_rate) : null,
+    bcvRate: row?.bcv_rate != null ? Number(row.bcv_rate) : null,
+    bcvValueDate: row?.bcv_value_date ?? null,
+    bcvCheckedAt: row?.bcv_checked_at ?? null,
+    bcvError: row?.bcv_error ?? null,
     paymentMethods: parsePaymentMethods(row?.payment_methods ?? []),
     whatsappNumber: row?.whatsapp_number ?? "",
     shippingCarrier: row?.shipping_carrier ?? "",

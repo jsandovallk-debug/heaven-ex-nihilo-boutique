@@ -36,6 +36,13 @@
       "when": 1798347195161,
       "tag": "0004_customer_accounts_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798347914444,
+      "tag": "0005_bcv_rate_metadata",
+      "breakpoints": true
     }
   ]
 }

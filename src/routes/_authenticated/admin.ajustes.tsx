@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { mapSettings, type StoreSettings } from "@/lib/catalog";
 import type { PaymentMethod } from "@/lib/payment-methods";
+import { updateBcvRate } from "@/lib/bcv.functions";
+import { formatBs } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/admin/ajustes")({
   head: () => ({ meta: [{ title: "Ajustes — Heaven Ex Nihilo" }, { name: "description", content: "Gestiona los textos, pagos y envíos de Heaven Ex Nihilo." }, { property: "og:title", content: "Ajustes — Heaven Ex Nihilo" }, { property: "og:description", content: "Ajustes de la tienda." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -42,14 +45,10 @@ function AdminSettingsPage() {
   );
 }
 
-interface SettingsDraft extends Omit<StoreSettings, "bsRate"> {
-  bsRate: string;
-}
+type SettingsDraft = StoreSettings;
 
 function validate(draft: SettingsDraft): string | null {
   if (draft.brandName.trim().length < 2) return "Escribe el nombre de la marca.";
-  const rate = draft.bsRate.trim();
-  if (rate !== "" && !(Number(rate) > 0)) return "La tasa debe ser un número mayor que 0, o quedar vacía.";
   if (!draft.paymentMethods.some((m) => m.enabled)) return "Deja activo al menos un método de pago.";
   for (const method of draft.paymentMethods) {
     if (method.enabled && method.details.some((d) => !d.label.trim() || !d.value.trim())) {
@@ -62,7 +61,6 @@ function validate(draft: SettingsDraft): string | null {
 function SettingsForm({ initial }: { initial: StoreSettings }) {
   const [draft, setDraft] = useState<SettingsDraft>({
     ...initial,
-    bsRate: initial.bsRate != null ? String(initial.bsRate) : "",
   });
   const [formError, setFormError] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -85,7 +83,6 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           whatsapp_number: draft.whatsappNumber.trim(),
           shipping_carrier: draft.shippingCarrier.trim(),
           shipping_details: draft.shippingDetails.trim(),
-          bs_rate: draft.bsRate.trim() === "" ? null : Number(draft.bsRate),
           payment_methods: methods as unknown as NonNullable<Json>,
         })
         .eq("id", true);
@@ -162,23 +159,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         <div className="space-y-2"><Label htmlFor="shippingDetails">Condiciones de envío</Label><Textarea id="shippingDetails" rows={4} maxLength={1200} value={draft.shippingDetails} onChange={(e) => setDraft({ ...draft, shippingDetails: e.target.value })} /></div>
       </fieldset>
 
-      <fieldset className="space-y-3">
-        <legend className={legendClass}>Tasa en bolívares</legend>
-        <div className="space-y-2 pt-3">
-          <Label htmlFor="bsRate">Bolívares por 1 US$</Label>
-          <Input
-            id="bsRate"
-            inputMode="decimal"
-            className="max-w-48"
-            placeholder="Vacío = no mostrar"
-            value={draft.bsRate}
-            onChange={(e) => setDraft({ ...draft, bsRate: e.target.value.replace(",", ".") })}
-          />
-          <p className="text-xs text-muted-foreground">
-            Si la llenas, la página de pago muestra también el total en bolívares.
-          </p>
-        </div>
-      </fieldset>
+      <BcvRateSection settings={initial} />
 
       <fieldset>
         <legend className={legendClass}>Métodos de pago</legend>
@@ -264,6 +245,43 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         {save.isPending ? <Loader2 className="size-4 animate-spin" /> : "Guardar ajustes"}
       </button>
     </form>
+  );
+}
+
+function BcvRateSection({ settings }: { settings: StoreSettings }) {
+  const queryClient = useQueryClient();
+  const update = useServerFn(updateBcvRate);
+  const refresh = useMutation({
+    mutationFn: () => update(),
+    onSuccess: async (result) => {
+      if (result.ok) toast.success("Tasa del BCV actualizada");
+      else toast.error(result.error);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["catalog", "settings"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "settings"] }),
+      ]);
+    },
+    onError: () => toast.error("No se pudo actualizar la tasa. Intenta de nuevo."),
+  });
+  return (
+    <fieldset className="space-y-3">
+      <legend className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Tasa en bolívares · BCV automático</legend>
+      <div className="space-y-3 rounded-lg border border-border p-5">
+        <p className="text-sm">Bolívares por 1 US$</p>
+        <p className="font-display text-3xl">{settings.bsRate != null ? formatBs(settings.bsRate) : "Sin tasa disponible"}</p>
+        {settings.bcvValueDate ? <p className="text-sm">Fecha valor BCV: {settings.bcvValueDate.split("-").reverse().join("/")}</p> : <p className="text-sm text-muted-foreground">Pendiente de la primera consulta al BCV. La tasa guardada aún no está verificada con esa fuente.</p>}
+        {settings.bcvCheckedAt && <p className="text-xs text-muted-foreground">Última consulta: {new Intl.DateTimeFormat("es-VE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Caracas" }).format(new Date(settings.bcvCheckedAt))} (Venezuela)</p>}
+        {settings.bcvError && <p role="alert" className="text-sm text-destructive">{settings.bcvError}</p>}
+        <p className="text-xs text-muted-foreground">Consulta automática cada hora. Se usa el último dólar publicado por el BCV con su fecha valor, que puede corresponder al próximo día hábil. Si el BCV no responde, se mantiene la última tasa guardada.</p>
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="button" disabled={refresh.isPending} onClick={() => refresh.mutate()} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-foreground px-5 text-xs uppercase tracking-[0.12em] disabled:opacity-50">
+            {refresh.isPending && <Loader2 className="size-4 animate-spin" />}
+            {refresh.isPending ? "Consultando BCV…" : "Actualizar desde BCV"}
+          </button>
+          <a href="https://www.bcv.org.ve/" target="_blank" rel="noopener noreferrer" className="text-xs underline underline-offset-4">Ver fuente oficial ↗</a>
+        </div>
+      </div>
+    </fieldset>
   );
 }
 

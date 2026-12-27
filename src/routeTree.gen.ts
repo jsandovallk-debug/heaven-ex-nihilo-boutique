@@ -25,6 +25,7 @@ import { Route as AuthenticatedAdminAjustesRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminPrendasIndexRouteImport } from './routes/_authenticated/admin.prendas.index'
 import { Route as AuthenticatedAdminPrendasIdRouteImport } from './routes/_authenticated/admin.prendas.$id'
 import { Route as ApiPublicImgSplatRouteImport } from './routes/api/public/img/$'
+import { Route as ApiPublicJobsBcvRouteImport } from './routes/api/public/jobs/bcv'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -108,6 +109,11 @@ const ApiPublicImgSplatRoute = ApiPublicImgSplatRouteImport.update({
   path: '/api/public/img/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsBcvRoute = ApiPublicJobsBcvRouteImport.update({
+  id: '/api/public/jobs/bcv',
+  path: '/api/public/jobs/bcv',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/prendas/$id': typeof AuthenticatedAdminPrendasIdRoute
   '/api/public/img/$': typeof ApiPublicImgSplatRoute
+  '/api/public/jobs/bcv': typeof ApiPublicJobsBcvRoute
   '/admin/prendas/': typeof AuthenticatedAdminPrendasIndexRoute
 }
 export interface FileRoutesByTo {
@@ -140,6 +147,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/prendas/$id': typeof AuthenticatedAdminPrendasIdRoute
   '/api/public/img/$': typeof ApiPublicImgSplatRoute
+  '/api/public/jobs/bcv': typeof ApiPublicJobsBcvRoute
   '/admin/prendas': typeof AuthenticatedAdminPrendasIndexRoute
 }
 export interface FileRoutesById {
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/prendas/$id': typeof AuthenticatedAdminPrendasIdRoute
   '/api/public/img/$': typeof ApiPublicImgSplatRoute
+  '/api/public/jobs/bcv': typeof ApiPublicJobsBcvRoute
   '/_authenticated/admin/prendas/': typeof AuthenticatedAdminPrendasIndexRoute
 }
 export interface FileRouteTypes {
@@ -178,6 +187,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/admin/prendas/$id'
     | '/api/public/img/$'
+    | '/api/public/jobs/bcv'
     | '/admin/prendas/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin/prendas/$id'
     | '/api/public/img/$'
+    | '/api/public/jobs/bcv'
     | '/admin/prendas'
   id:
     | '__root__'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/'
     | '/_authenticated/admin/prendas/$id'
     | '/api/public/img/$'
+    | '/api/public/jobs/bcv'
     | '/_authenticated/admin/prendas/'
   fileRoutesById: FileRoutesById
 }
@@ -225,6 +237,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ProductHandleRoute: typeof ProductHandleRoute
   ApiPublicImgSplatRoute: typeof ApiPublicImgSplatRoute
+  ApiPublicJobsBcvRoute: typeof ApiPublicJobsBcvRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -341,6 +354,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicImgSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/bcv': {
+      id: '/api/public/jobs/bcv'
+      path: '/api/public/jobs/bcv'
+      fullPath: '/api/public/jobs/bcv'
+      preLoaderRoute: typeof ApiPublicJobsBcvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -386,6 +406,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ProductHandleRoute: ProductHandleRoute,
   ApiPublicImgSplatRoute: ApiPublicImgSplatRoute,
+  ApiPublicJobsBcvRoute: ApiPublicJobsBcvRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

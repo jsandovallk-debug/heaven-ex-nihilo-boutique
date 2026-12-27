@@ -250,6 +250,10 @@ export type Database = {
       }
       store_settings: {
         Row: {
+          bcv_checked_at: string | null
+          bcv_error: string | null
+          bcv_rate: number | null
+          bcv_value_date: string | null
           brand_name: string
           brand_tagline: string
           bs_rate: number | null
@@ -263,6 +267,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bcv_checked_at?: string | null
+          bcv_error?: string | null
+          bcv_rate?: number | null
+          bcv_value_date?: string | null
           brand_name: string
           brand_tagline?: string
           bs_rate?: number | null
@@ -275,6 +283,10 @@ export type Database = {
           whatsapp_number?: string
         }
         Update: {
+          bcv_checked_at?: string | null
+          bcv_error?: string | null
+          bcv_rate?: number | null
+          bcv_value_date?: string | null
           brand_name?: string
           brand_tagline?: string
           bs_rate?: number | null

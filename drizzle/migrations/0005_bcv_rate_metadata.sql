@@ -1,0 +1,1 @@
+ALTER TABLE public.store_settings ADD COLUMN bcv_rate numeric, ADD COLUMN bcv_value_date date, ADD COLUMN bcv_checked_at timestamptz, ADD COLUMN bcv_error text; ALTER TABLE public.store_settings ADD CONSTRAINT store_settings_bcv_rate_positive CHECK (bcv_rate IS NULL OR bcv_rate > 0);
