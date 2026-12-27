@@ -28,8 +28,18 @@ export interface Product {
   customizationPrice?: number | null;
   customizationBothPrice?: number | null;
   workshopOnly?: boolean;
+  collectionId?: string | null;
+  createdAt?: string;
   variants: ProductVariant[];
   images: ProductImage[];
+}
+
+/** A group of garments the owner manages in Administración → Colecciones. */
+export interface Collection {
+  id: string;
+  handle: string;
+  name: string;
+  description: string;
 }
 
 export interface StoreSettings {
@@ -50,7 +60,7 @@ export interface StoreSettings {
 }
 
 export const PRODUCT_SELECT =
-  "id, handle, title, description, category, price, is_published, customization_enabled, customization_price, customization_both_price, workshop_only, position, created_at, product_variants(id, size, color, color_hex, stock, position), product_images(id, path, alt, color, position)";
+  "id, handle, title, description, category, price, is_published, customization_enabled, customization_price, customization_both_price, workshop_only, collection_id, position, created_at, product_variants(id, size, color, color_hex, stock, position), product_images(id, path, alt, color, position)";
 
 export interface ProductRow {
   id: string;
@@ -64,6 +74,8 @@ export interface ProductRow {
   customization_price?: number | null;
   customization_both_price?: number | null;
   workshop_only?: boolean;
+  collection_id?: string | null;
+  created_at?: string;
   product_variants: Array<{ id: string; size: string; color?: string; color_hex?: string; stock: number; position: number }>;
   product_images: Array<{ id: string; path: string; alt: string; color?: string; position: number }>;
 }
@@ -82,6 +94,8 @@ export function mapProduct(row: ProductRow): Product {
     customizationBothPrice:
       row.customization_both_price == null ? null : Number(row.customization_both_price),
     workshopOnly: row.workshop_only ?? false,
+    collectionId: row.collection_id ?? null,
+    createdAt: row.created_at ?? "",
     variants: [...row.product_variants]
       .sort((a, b) => a.position - b.position)
       .map((v) => ({ id: v.id, size: v.size, color: v.color ?? "", colorHex: v.color_hex ?? "", stock: v.stock })),

@@ -92,6 +92,13 @@
       "when": 1798354023624,
       "tag": "0012_allow_size_per_color",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798356846190,
+      "tag": "0013_product_collections",
+      "breakpoints": true
     }
   ]
 }

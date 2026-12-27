@@ -48,3 +48,9 @@
 - [x] Compartir selección y fotos por color en catálogo, prenda, taller, carrito y pedidos; verificar reglas y recorridos con datos simulados sin modificar prendas reales.
 
 - [x] Simplificar Administración → Prendas con tallas únicas y bloques de existencias por color; verificar escritorio, teléfono y guardado simulado sin modificar prendas reales.
+
+- [x] Colecciones: gestión en Administración, asignación en cada prenda y catálogo organizado por colección.
+- [x] Filtros del catálogo: colección, categoría, talla, color, disponibles, precio, búsqueda, orden y limpiar.
+- [x] Portada: fotos de varias prendas que cambian cada unos segundos, con pausa, configurable en Ajustes → Portada.
+- [x] Verificar las tres partes en computadora y teléfono sin modificar prendas reales.
+- [ ] Crear las colecciones reales, asignar las prendas y elegir las fotos de portada — lo define el usuario en Administración → Colecciones, Prendas y Ajustes → Portada.

@@ -33,6 +33,7 @@ interface Draft {
   title: string;
   description: string;
   category: string;
+  collectionId: string;
   price: string;
   isPublished: boolean;
   customizationEnabled: boolean;
@@ -53,6 +54,7 @@ function draftFrom(row: ProductRow | null): Draft {
       title: "",
       description: "",
       category: "",
+      collectionId: "",
       price: "",
       isPublished: true,
       customizationEnabled: false,
@@ -67,6 +69,7 @@ function draftFrom(row: ProductRow | null): Draft {
     title: row.title,
     description: row.description,
     category: row.category,
+    collectionId: row.collection_id ?? "",
     price: String(row.price),
     isPublished: row.is_published,
     customizationEnabled: row.customization_enabled ?? false,
@@ -124,6 +127,7 @@ async function saveProduct(
     title: draft.title.trim(),
     description: draft.description.trim(),
     category: draft.category.trim(),
+    collection_id: draft.collectionId || null,
     price: Number(draft.price),
     is_published: draft.isPublished,
     customization_enabled: draft.customizationEnabled,
@@ -249,6 +253,20 @@ function ProductForm({ row }: { row: ProductRow | null }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
+  const collections = useQuery({
+    queryKey: ["admin", "collection-options"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("collections")
+        .select("id, name, is_visible")
+        .order("position")
+        .order("created_at")
+        .limit(200);
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ["admin"] });
     await queryClient.invalidateQueries({ queryKey: ["catalog"] });
@@ -362,6 +380,33 @@ function ProductForm({ row }: { row: ProductRow | null }) {
               onChange={(e) => setDraft({ ...draft, category: e.target.value })}
             />
           </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="collection">Colección</Label>
+          <Select
+            value={draft.collectionId || "none"}
+            onValueChange={(value) => setDraft({ ...draft, collectionId: value === "none" ? "" : value })}
+          >
+            <SelectTrigger id="collection" className="max-w-md">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Sin colección</SelectItem>
+              {(collections.data ?? []).map((collection) => (
+                <SelectItem key={collection.id} value={collection.id}>
+                  {collection.name}
+                  {collection.is_visible ? "" : " · oculta"}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">
+            Crea y ordena tus colecciones en{" "}
+            <Link to="/admin/colecciones" className="underline underline-offset-4">
+              Colecciones
+            </Link>
+            .
+          </p>
         </div>
         <div className="space-y-2">
           <Label htmlFor="description">Descripción</Label>

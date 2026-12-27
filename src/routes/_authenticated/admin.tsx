@@ -69,6 +69,9 @@ function AdminLayout() {
             <Link to="/admin/prendas" activeProps={activeNav} className={navClass}>
               Prendas
             </Link>
+            <Link to="/admin/colecciones" activeProps={activeNav} className={navClass}>
+              Colecciones
+            </Link>
             <Link to="/admin/taller" activeProps={activeNav} className={navClass}>
               Taller
             </Link>

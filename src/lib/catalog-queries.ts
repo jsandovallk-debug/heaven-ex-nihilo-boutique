@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import {
+  getCollections,
   getProductByHandle,
   getProducts,
   getStoreSettings,
@@ -28,5 +29,11 @@ export const settingsQueryOptions = queryOptions({
 export const workshopProductsOptions = queryOptions({
   queryKey: ["catalog", "workshop"],
   queryFn: () => getWorkshopProducts(),
+  staleTime: 30_000,
+});
+
+export const collectionsQueryOptions = queryOptions({
+  queryKey: ["catalog", "collections"],
+  queryFn: () => getCollections(),
   staleTime: 30_000,
 });

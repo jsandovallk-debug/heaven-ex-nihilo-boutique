@@ -7,15 +7,17 @@ import { useSettings } from "@/hooks/useSettings";
 import { formatBs, toBolivares, formatPrice } from "@/lib/format";
 import { ArrowUpRight } from "lucide-react";
 import { VariantSelector } from "@/components/VariantSelector";
-import { imagesForColor, variantsForColor } from "@/lib/product-variants";
+import { colorKey, imagesForColor, variantsForColor } from "@/lib/product-variants";
 import { ProductImageZoom } from "@/components/ProductImageZoom";
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product, preferredColor }: { product: Product; preferredColor?: string | undefined }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [chosenColor, setChosenColor] = useState<string | null>(null);
   const [hoveredColor, setHoveredColor] = useState<string | null>(null);
   const [loadedBack, setLoadedBack] = useState<string | null>(null);
-  const color = chosenColor ?? product.variants[0]?.color ?? "";
+  // A color picked in the catalog filters is shown first, until the visitor chooses another.
+  const preferred = preferredColor ? product.variants.find((v) => colorKey(v.color) === colorKey(preferredColor))?.color : undefined;
+  const color = chosenColor ?? preferred ?? product.variants[0]?.color ?? "";
   const variants = variantsForColor(product.variants, color);
   const [image, backImage] = imagesForColor(product.images, color);
   const showBack = hoveredColor === color && backImage != null && loadedBack === backImage.path;
@@ -91,7 +93,7 @@ export function ProductCard({ product }: { product: Product }) {
   );
 }
 
-export function ProductGrid({ products }: { products: Product[] }) {
+export function ProductGrid({ products, preferredColor }: { products: Product[]; preferredColor?: string | undefined }) {
   if (products.length === 0) {
     return (
       <p className="py-20 text-center text-sm text-muted-foreground">No se encontraron productos.</p>
@@ -100,7 +102,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
       {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
+        <ProductCard key={product.id} product={product} preferredColor={preferredColor} />
       ))}
     </div>
   );

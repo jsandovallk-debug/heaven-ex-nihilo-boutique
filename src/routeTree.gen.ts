@@ -23,6 +23,7 @@ import { Route as AuthenticatedPagarRouteImport } from './routes/_authenticated/
 import { Route as ProductHandleRouteImport } from './routes/product.$handle'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminAjustesRouteImport } from './routes/_authenticated/admin.ajustes'
+import { Route as AuthenticatedAdminColeccionesRouteImport } from './routes/_authenticated/admin.colecciones'
 import { Route as AuthenticatedAdminTallerRouteImport } from './routes/_authenticated/admin.taller'
 import { Route as AuthenticatedAdminPrendasIndexRouteImport } from './routes/_authenticated/admin.prendas.index'
 import { Route as AuthenticatedAdminPrendasIdRouteImport } from './routes/_authenticated/admin.prendas.$id'
@@ -99,6 +100,12 @@ const AuthenticatedAdminAjustesRoute =
     path: '/ajustes',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminColeccionesRoute =
+  AuthenticatedAdminColeccionesRouteImport.update({
+    id: '/colecciones',
+    path: '/colecciones',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminTallerRoute =
   AuthenticatedAdminTallerRouteImport.update({
     id: '/taller',
@@ -141,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/pagar': typeof AuthenticatedPagarRoute
   '/product/$handle': typeof ProductHandleRoute
   '/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
+  '/admin/colecciones': typeof AuthenticatedAdminColeccionesRoute
   '/admin/taller': typeof AuthenticatedAdminTallerRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/prendas/$id': typeof AuthenticatedAdminPrendasIdRoute
@@ -160,6 +168,7 @@ export interface FileRoutesByTo {
   '/pagar': typeof AuthenticatedPagarRoute
   '/product/$handle': typeof ProductHandleRoute
   '/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
+  '/admin/colecciones': typeof AuthenticatedAdminColeccionesRoute
   '/admin/taller': typeof AuthenticatedAdminTallerRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/prendas/$id': typeof AuthenticatedAdminPrendasIdRoute
@@ -182,6 +191,7 @@ export interface FileRoutesById {
   '/_authenticated/pagar': typeof AuthenticatedPagarRoute
   '/product/$handle': typeof ProductHandleRoute
   '/_authenticated/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
+  '/_authenticated/admin/colecciones': typeof AuthenticatedAdminColeccionesRoute
   '/_authenticated/admin/taller': typeof AuthenticatedAdminTallerRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/prendas/$id': typeof AuthenticatedAdminPrendasIdRoute
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/pagar'
     | '/product/$handle'
     | '/admin/ajustes'
+    | '/admin/colecciones'
     | '/admin/taller'
     | '/admin/'
     | '/admin/prendas/$id'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/pagar'
     | '/product/$handle'
     | '/admin/ajustes'
+    | '/admin/colecciones'
     | '/admin/taller'
     | '/admin'
     | '/admin/prendas/$id'
@@ -244,6 +256,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pagar'
     | '/product/$handle'
     | '/_authenticated/admin/ajustes'
+    | '/_authenticated/admin/colecciones'
     | '/_authenticated/admin/taller'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/prendas/$id'
@@ -366,6 +379,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminAjustesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/colecciones': {
+      id: '/_authenticated/admin/colecciones'
+      path: '/colecciones'
+      fullPath: '/admin/colecciones'
+      preLoaderRoute: typeof AuthenticatedAdminColeccionesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/taller': {
       id: '/_authenticated/admin/taller'
       path: '/taller'
@@ -406,6 +426,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAjustesRoute: typeof AuthenticatedAdminAjustesRoute
+  AuthenticatedAdminColeccionesRoute: typeof AuthenticatedAdminColeccionesRoute
   AuthenticatedAdminTallerRoute: typeof AuthenticatedAdminTallerRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminPrendasIdRoute: typeof AuthenticatedAdminPrendasIdRoute
@@ -414,6 +435,7 @@ interface AuthenticatedAdminRouteChildren {
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAjustesRoute: AuthenticatedAdminAjustesRoute,
+  AuthenticatedAdminColeccionesRoute: AuthenticatedAdminColeccionesRoute,
   AuthenticatedAdminTallerRoute: AuthenticatedAdminTallerRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminPrendasIdRoute: AuthenticatedAdminPrendasIdRoute,

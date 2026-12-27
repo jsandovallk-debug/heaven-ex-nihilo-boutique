@@ -30,6 +30,37 @@ export type Database = {
         }
         Relationships: []
       }
+      collections: {
+        Row: {
+          created_at: string
+          description: string
+          handle: string
+          id: string
+          is_visible: boolean
+          name: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          handle: string
+          id?: string
+          is_visible?: boolean
+          name: string
+          position?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          handle?: string
+          id?: string
+          is_visible?: boolean
+          name?: string
+          position?: number
+        }
+        Relationships: []
+      }
       customization_designs: {
         Row: {
           created_at: string
@@ -275,6 +306,7 @@ export type Database = {
       products: {
         Row: {
           category: string
+          collection_id: string | null
           created_at: string
           customization_both_price: number | null
           customization_enabled: boolean
@@ -291,6 +323,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           category?: string
+          collection_id?: string | null
           created_at?: string
           customization_both_price?: number | null
           customization_enabled?: boolean
@@ -306,6 +339,7 @@ export type Database = {
         }
         Update: {
           category?: string
+          collection_id?: string | null
           created_at?: string
           customization_both_price?: number | null
           customization_enabled?: boolean
@@ -319,7 +353,15 @@ export type Database = {
           title?: string
           workshop_only?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "products_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "collections"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {

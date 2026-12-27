@@ -1,22 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { imageUrl } from "@/lib/catalog";
 import { HowToOrder, ShippingGuide } from "@/components/StoreGuide";
 import { BrandLogo } from "@/components/BrandLogo";
-import { pickFeatured } from "@/lib/site-content";
+import { pickHeroSlides } from "@/lib/site-content";
+import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { ArrowUpRight } from "lucide-react";
 import { WorkshopSection } from "@/components/WorkshopSection";
 import { ProductGrid } from "@/components/ProductCard";
-import { ProductImageZoom } from "@/components/ProductImageZoom";
 import { useSettings } from "@/hooks/useSettings";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
-import { productsQueryOptions, settingsQueryOptions } from "@/lib/catalog-queries";
+import { collectionsQueryOptions, productsQueryOptions, settingsQueryOptions } from "@/lib/catalog-queries";
 
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
     const [, settings] = await Promise.all([
       context.queryClient.ensureQueryData(productsQueryOptions),
       context.queryClient.ensureQueryData(settingsQueryOptions),
+      context.queryClient.ensureQueryData(collectionsQueryOptions),
     ]);
     return { brandName: settings.brandName, brandTagline: settings.brandTagline };
   },
@@ -55,14 +55,15 @@ function Index() {
   const { data: products } = useSuspenseQuery(productsQueryOptions);
   const settings = useSettings();
   const { hero, catalog, workshop, howToOrder, shipping } = settings.site;
-  const featured = pickFeatured(products, hero.featuredProductId);
+  const { data: collections } = useSuspenseQuery(collectionsQueryOptions);
+  const slides = pickHeroSlides(products, hero);
+  const shownCollections = collections.filter((c) => products.some((p) => p.collectionId === c.id));
   const activeMethods = settings.paymentMethods.filter((method) => method.enabled).length;
   const stats = [
     hero.stats[0],
     { ...hero.stats[1], value: hero.stats[1].value || settings.shippingCarrier },
     { ...hero.stats[2], value: hero.stats[2].value || `${activeMethods} métodos` },
   ].filter((stat) => stat.value || stat.label);
-  const photo = featured?.images[0];
   return (
     <>
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 md:grid-cols-2">
@@ -104,29 +105,7 @@ function Index() {
             </dl>
           )}
         </div>
-        {featured && photo && (
-          <div className="relative">
-          <Link
-            to="/product/$handle"
-            params={{ handle: featured.handle }}
-            className="group relative block overflow-hidden rounded-3xl bg-secondary"
-          >
-            <img
-              src={imageUrl(photo.path)}
-              alt={photo.alt || featured.title}
-              width={800}
-              height={1000}
-              fetchPriority="high"
-              className="aspect-[4/5] w-full object-cover"
-            />
-            <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between gap-4 rounded-full bg-background px-5 py-4 text-sm font-semibold">
-              <span>{featured.title}</span>
-              <ArrowUpRight className="size-5 shrink-0" />
-            </div>
-          </Link>
-          <ProductImageZoom image={photo} title={featured.title} />
-          </div>
-        )}
+        <HeroSlideshow slides={slides} seconds={hero.slideSeconds} />
       </section>
       <section
         id="catalogo"
@@ -150,6 +129,20 @@ function Index() {
             Ver todo <ArrowUpRight className="size-4" />
           </Link>
         </div>
+        {shownCollections.length > 0 && (
+          <nav aria-label="Colecciones" className="mb-8 flex flex-wrap gap-2">
+            {shownCollections.map((collection) => (
+              <Link
+                key={collection.id}
+                to="/catalogo"
+                search={{ coleccion: collection.handle }}
+                className="inline-flex min-h-11 items-center rounded-full border border-border px-5 text-xs font-semibold hover:bg-foreground hover:text-background"
+              >
+                {collection.name}
+              </Link>
+            ))}
+          </nav>
+        )}
         <ProductGrid products={products} />
       </section>
       {workshop.enabled && <WorkshopSection />}

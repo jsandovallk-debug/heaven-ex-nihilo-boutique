@@ -4,6 +4,7 @@ import {
   mapProduct,
   mapSettings,
   PRODUCT_SELECT,
+  type Collection,
   type Product,
   type StoreSettings,
 } from "./catalog";
@@ -37,6 +38,21 @@ export async function fetchProducts(): Promise<Product[]> {
     .limit(500);
   if (error) throw new Error(`No se pudo leer el catálogo: ${error.message}`);
   return data.map(mapProduct);
+}
+
+/** Visitors only receive the collections the owner left visible. */
+export async function fetchCollections(): Promise<Collection[]> {
+  const { data, error } = await publicClient()
+    .from("collections")
+    .select("id, handle, name, description")
+    .order("position")
+    .order("created_at")
+    .limit(200);
+  if (error) {
+    console.error("Collections read failed:", error.message);
+    return [];
+  }
+  return data;
 }
 
 export async function fetchProductByHandle(handle: string): Promise<Product | null> {

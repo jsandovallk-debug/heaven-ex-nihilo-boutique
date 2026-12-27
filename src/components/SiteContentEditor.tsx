@@ -15,7 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import logo from "@/assets/heaven-logo.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminImage } from "@/components/AdminImage";
-import { MAX_MESSAGES, MAX_STEPS, type SiteContent } from "@/lib/site-content";
+import { MAX_MESSAGES, MAX_SLIDES, MAX_STEPS, SLIDE_SECONDS, type SiteContent } from "@/lib/site-content";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface EditorProps {
   site: SiteContent;
@@ -157,13 +158,15 @@ export function HeroFields({
         </p>
       </fieldset>
 
+      <HeroSlidesFields site={site} onChange={onChange} products={products} />
+
       <fieldset className="space-y-5">
         <legend className={legendClass}>Prenda destacada y catálogo</legend>
         <div className="pt-3">
           <Field
             id="heroFeatured"
             label="Prenda destacada en la portada"
-            hint="Su primera foto aparece junto al titular."
+            hint="Su primera foto aparece junto al titular cuando no eliges fotos que cambian solas."
           >
             <Select
               value={hero.featuredProductId ?? "auto"}
@@ -205,6 +208,79 @@ export function HeroFields({
         </div>
       </fieldset>
     </>
+  );
+}
+
+function HeroSlidesFields({
+  site,
+  onChange,
+  products,
+}: EditorProps & { products: Array<{ id: string; title: string }> }) {
+  const patch = usePatch({ site, onChange });
+  const { slides, slideSeconds } = site.hero;
+  const full = slides.length >= MAX_SLIDES;
+  const missing = slides.filter((id) => !products.some((p) => p.id === id)).length;
+  return (
+    <fieldset className="space-y-5">
+      <legend className={legendClass}>Fotos que cambian solas</legend>
+      <p className={`${hintClass} pt-3`}>
+        Marca hasta {MAX_SLIDES} prendas: la primera foto de cada una se turna en la portada, en el
+        orden en que las marcas, y lleva a esa prenda. Con una sola o ninguna, la foto queda fija.
+        Los visitantes pueden pausarlas.
+      </p>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {products.map((product) => {
+          const position = slides.indexOf(product.id);
+          const checked = position >= 0;
+          return (
+            <li key={product.id}>
+              <label className="grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border border-border px-3 text-sm">
+                <Checkbox
+                  checked={checked}
+                  disabled={!checked && full}
+                  onCheckedChange={(next) =>
+                    patch("hero", {
+                      slides: next === true ? [...slides, product.id] : slides.filter((id) => id !== product.id),
+                    })
+                  }
+                />
+                <span className="min-w-0 truncate">{product.title}</span>
+                {checked && <span className="text-xs text-muted-foreground">Foto {position + 1}</span>}
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      {products.length === 0 && <p className={hintClass}>Aún no hay prendas visibles para elegir.</p>}
+      {missing > 0 && (
+        <button
+          type="button"
+          className="text-xs underline underline-offset-4"
+          onClick={() => patch("hero", { slides: slides.filter((id) => products.some((p) => p.id === id)) })}
+        >
+          Quitar {missing} {missing === 1 ? "prenda que ya no está visible" : "prendas que ya no están visibles"}
+        </button>
+      )}
+      <Field id="heroSlideSeconds" label="Cambiar de foto cada">
+        <Select
+          value={String(slideSeconds)}
+          onValueChange={(value) => patch("hero", { slideSeconds: Number(value) })}
+        >
+          <SelectTrigger id="heroSlideSeconds" className="max-w-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {[...new Set([...SLIDE_SECONDS, slideSeconds])]
+              .sort((a, b) => a - b)
+              .map((seconds) => (
+                <SelectItem key={seconds} value={String(seconds)}>
+                  {seconds} segundos
+                </SelectItem>
+              ))}
+          </SelectContent>
+        </Select>
+      </Field>
+    </fieldset>
   );
 }
 

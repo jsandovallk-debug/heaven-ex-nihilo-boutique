@@ -24,6 +24,9 @@ export interface SiteContent {
     secondaryLabel: string;
     stats: [HeroStat, HeroStat, HeroStat];
     featuredProductId: string | null;
+    /** Garments whose first photo takes turns on the cover; empty shows only the featured one. */
+    slides: string[];
+    slideSeconds: number;
   };
   announcement: { enabled: boolean; messages: string[] };
   appearance: { logo: SiteLogo | null; corners: "rounded" | "square"; barStyle: "dark" | "light" };
@@ -56,6 +59,8 @@ export interface SiteContent {
 
 export const MAX_STEPS = 6;
 export const MAX_MESSAGES = 8;
+export const MAX_SLIDES = 6;
+export const SLIDE_SECONDS = [3, 4, 5, 6, 8, 10] as const;
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   hero: {
@@ -73,6 +78,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       { value: "", label: "Pago local" },
     ],
     featuredProductId: null,
+    slides: [],
+    slideSeconds: 5,
   },
   announcement: { enabled: true, messages: ["Explora la colección", "Tu estilo. Tu forma."] },
   appearance: { logo: null, corners: "rounded", barStyle: "dark" },
@@ -176,6 +183,11 @@ export function parseSiteContent(raw: unknown): SiteContent {
   };
   const featured = hero["featuredProductId"];
 
+  const slides = Array.isArray(hero["slides"])
+    ? [...new Set((hero["slides"] as unknown[]).filter((id): id is string => typeof id === "string" && UUID.test(id)))].slice(0, MAX_SLIDES)
+    : d.hero.slides;
+  const seconds = Number(hero["slideSeconds"]);
+
   const messages = Array.isArray(bar["messages"])
     ? (bar["messages"] as unknown[])
         .map((m) => text(m, "", 80))
@@ -207,6 +219,8 @@ export function parseSiteContent(raw: unknown): SiteContent {
       secondaryLabel: required(hero["secondaryLabel"], d.hero.secondaryLabel, 40),
       stats: [stat(0), stat(1), stat(2)],
       featuredProductId: typeof featured === "string" && UUID.test(featured) ? featured : null,
+      slides,
+      slideSeconds: Number.isFinite(seconds) && seconds > 0 ? Math.min(15, Math.max(3, Math.round(seconds))) : d.hero.slideSeconds,
     },
     announcement: { enabled: flag(bar["enabled"], d.announcement.enabled), messages },
     appearance: {
@@ -272,4 +286,15 @@ export function pickFeatured<T extends { id: string }>(
   id: string | null,
 ): T | undefined {
   return products.find((p) => p.id === id) ?? products[0];
+}
+
+/** The garments that take turns on the cover: the chosen ones that still exist and have a photo, or the featured one. */
+export function pickHeroSlides<T extends { id: string; images: unknown[] }>(
+  products: T[],
+  hero: Pick<SiteContent["hero"], "slides" | "featuredProductId">,
+): T[] {
+  const chosen = hero.slides.flatMap((id) => products.filter((p) => p.id === id && p.images.length > 0));
+  if (chosen.length > 0) return chosen;
+  const featured = pickFeatured(products, hero.featuredProductId);
+  return featured && featured.images.length > 0 ? [featured] : [];
 }
