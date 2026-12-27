@@ -1,4 +1,14 @@
 import type { Product } from "./catalog";
+import {
+  DEFAULT_CATALOG_VIEW, DEFAULT_NAV, DEFAULT_ORDER_TEXTS, DEFAULT_PRICE_STYLE, DEFAULT_SEO, DEFAULT_THEME,
+  DEFAULT_WHATSAPP, DEFAULT_WORKSHOP_PAGE, DEFAULT_WORKSHOP_RULES, cleanPrefix, isSafeLink, parseCatalogView, themeProblem,
+  parseExtraLinks, parseNav, parseOrderTexts, parsePriceStyle, parseSeo, parseTheme, parseWhatsApp,
+  parseWorkshopPage, parseWorkshopRules, type CatalogView, type ExtraLink, type OrderTexts,
+  type PriceStyle, type SiteNav, type SiteSeo, type SiteTheme, type WhatsAppTexts, type WorkshopPage,
+  type WorkshopRules,
+} from "./site-extras";
+
+export { isSafeLink };
 
 // Editable storefront texts and appearance, stored as one JSON value in store_settings.site_content.
 // parseSiteContent is the only reader: anything missing or invalid falls back to the defaults below.
@@ -72,8 +82,17 @@ export interface SiteContent {
     adviceText: string;
     buttonLabel: string;
   };
-  footer: { text: string; copyright: string; instagram: string; tiktok: string; facebook: string };
+  footer: { text: string; copyright: string; instagram: string; tiktok: string; facebook: string; links: ExtraLink[] };
   legal: Record<LegalKey, LegalDocument>;
+  theme: SiteTheme;
+  nav: SiteNav;
+  catalogView: CatalogView;
+  orders: OrderTexts;
+  whatsapp: WhatsAppTexts;
+  price: PriceStyle;
+  workshopRules: WorkshopRules;
+  workshopPage: WorkshopPage;
+  seo: SiteSeo;
 }
 
 export const MAX_STEPS = 6;
@@ -145,7 +164,16 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       "Confirma con nosotros tu destino, la agencia de recepción y el costo de envío. Así tendrás toda la información antes de completar tu compra.",
     buttonLabel: "Consultar envío",
   },
-  footer: { text: "Tienda en línea", copyright: "", instagram: "", tiktok: "", facebook: "" },
+  footer: { text: "Tienda en línea", copyright: "", instagram: "", tiktok: "", facebook: "", links: [] },
+  theme: DEFAULT_THEME,
+  nav: DEFAULT_NAV,
+  catalogView: DEFAULT_CATALOG_VIEW,
+  orders: DEFAULT_ORDER_TEXTS,
+  whatsapp: DEFAULT_WHATSAPP,
+  price: DEFAULT_PRICE_STYLE,
+  workshopRules: DEFAULT_WORKSHOP_RULES,
+  workshopPage: DEFAULT_WORKSHOP_PAGE,
+  seo: DEFAULT_SEO,
   legal: {
     terms: {
       enabled: true,
@@ -226,14 +254,6 @@ const text = (v: unknown, fallback: string, max: number) =>
 const required = (v: unknown, fallback: string, max: number) => text(v, fallback, max) || fallback;
 const flag = (v: unknown, fallback: boolean) => (typeof v === "boolean" ? v : fallback);
 
-/** Only https links are ever rendered, so a saved value can never run code in the page. */
-export function isSafeLink(value: string): boolean {
-  try {
-    return new URL(value.trim()).protocol === "https:";
-  } catch {
-    return false;
-  }
-}
 const link = (v: unknown) => (typeof v === "string" && isSafeLink(v) ? v.trim().slice(0, 300) : "");
 
 const LOGO_PATH = /^brand\/[\w-]+\.(jpe?g|png|webp)$/i;
@@ -374,9 +394,36 @@ export function parseSiteContent(raw: unknown): SiteContent {
       instagram: link(footer["instagram"]),
       tiktok: link(footer["tiktok"]),
       facebook: link(footer["facebook"]),
+      links: parseExtraLinks(footer["links"]),
     },
     legal: { terms: legalDocument("terms"), privacy: legalDocument("privacy"), notice: legalDocument("notice") },
+    theme: parseTheme(root["theme"]),
+    nav: parseNav(root["nav"]),
+    catalogView: parseCatalogView(root["catalogView"]),
+    orders: parseOrderTexts(root["orders"]),
+    whatsapp: parseWhatsApp(root["whatsapp"]),
+    price: parsePriceStyle(root["price"]),
+    workshopRules: parseWorkshopRules(root["workshopRules"]),
+    workshopPage: parseWorkshopPage(root["workshopPage"]),
+    seo: parseSeo(root["seo"]),
   };
+}
+
+/** Why the look, links or workshop limits being edited cannot be saved; null when they can. */
+export function siteProblem(site: SiteContent): string | null {
+  const colors = themeProblem(site.theme);
+  if (colors) return colors;
+  if (!cleanPrefix(site.orders.prefix)) return "Escribe las letras que van antes del número de pedido (por ejemplo HVN).";
+  if (!isSafeLink(site.orders.trackingUrl)) return "El enlace de rastreo debe ser completo y empezar con https://";
+  for (const extra of site.footer.links) {
+    if (!extra.label.trim()) return "Escribe el nombre de cada red o enlace adicional, o quítalo.";
+    if (!isSafeLink(extra.href)) return `El enlace de ${extra.label.trim()} debe ser completo y empezar con https://`;
+  }
+  if (site.workshopRules.formats.length === 0) return "Elige al menos un formato de archivo para el taller.";
+  if (!(site.workshopRules.sizeMin < site.workshopRules.sizeMax))
+    return "En el taller, el tamaño mínimo del diseño debe ser menor que el máximo.";
+  if (!site.nav.items.some((item) => item.visible)) return "Deja visible al menos un enlace del menú.";
+  return null;
 }
 
 /** Only the saved brand and collection logos can be served publicly. */

@@ -55,7 +55,8 @@ export function parseCatalogSearch(raw: Record<string, unknown>): CatalogSearch 
   const max = amount("max");
   if (max !== undefined) out.max = max;
   const orden = word("orden");
-  if (orden !== DEFAULT_SORT && SORT_OPTIONS.some((o) => o.value === orden)) out.orden = orden;
+  // The order the owner set as usual is dropped by the page itself, which knows it.
+  if (SORT_OPTIONS.some((o) => o.value === orden)) out.orden = orden;
   return out;
 }
 

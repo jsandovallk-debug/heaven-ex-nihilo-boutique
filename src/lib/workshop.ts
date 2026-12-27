@@ -1,18 +1,27 @@
 import { z } from "zod";
-export const DESIGN_TYPES = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
+import { DEFAULT_WORKSHOP_RULES, formatLabels, type WorkshopRules } from "./site-extras";
+export const DESIGN_TYPES = DEFAULT_WORKSHOP_RULES.formats;
 export const MAX_DESIGN_BYTES = 10 * 1024 * 1024;
-export const placementSchema = z.object({
-  variantId: z.string().uuid(),
-  side: z.enum(["front", "back"]),
-  x: z.number().min(15).max(85),
-  y: z.number().min(15).max(85),
-  width: z.number().min(10).max(55),
-  notes: z.string().trim().max(500),
-});
-export function validateDesign(value: unknown): File {
+/** Where a design may sit, within the limits saved in Ajustes. */
+export const placementSchemaFor = (rules: WorkshopRules) =>
+  z.object({
+    variantId: z.string().uuid(),
+    side: z.enum(["front", "back"]),
+    x: z.number().min(rules.margin).max(100 - rules.margin),
+    y: z.number().min(rules.margin).max(100 - rules.margin),
+    width: z.number().min(rules.sizeMin).max(rules.sizeMax),
+    notes: z.string().trim().max(500),
+  });
+export const placementSchema = placementSchemaFor(DEFAULT_WORKSHOP_RULES);
+/** "PNG, JPG o PDF": the formats the owner accepts, as a sentence. */
+export function formatList(rules: WorkshopRules): string {
+  const labels = formatLabels(rules);
+  return labels.length > 1 ? `${labels.slice(0, -1).join(", ")} o ${labels[labels.length - 1]}` : (labels[0] ?? "");
+}
+export function validateDesign(value: unknown, rules: WorkshopRules = DEFAULT_WORKSHOP_RULES): File {
   if (!(value instanceof File) || value.size === 0) throw new Error("Sube tu diseño ya listo.");
-  if (value.size > MAX_DESIGN_BYTES) throw new Error("El diseño supera los 10 MB.");
-  if (!DESIGN_TYPES.includes(value.type)) throw new Error("Usa PNG, JPG, WebP o PDF.");
+  if (value.size > rules.maxMb * 1024 * 1024) throw new Error(`El diseño supera los ${rules.maxMb} MB.`);
+  if (!rules.formats.includes(value.type)) throw new Error(`Usa ${formatList(rules)}.`);
   return value;
 }
 export function personalizedPrice(base: number, surcharge: number | null | undefined): number {
@@ -32,10 +41,11 @@ export type DesignDetails = {
 
 export type SideDraft = { file: File | null; x: number; y: number; width: number; notes: string };
 export type WorkshopDrafts = Record<"front" | "back", SideDraft>;
-export function emptyWorkshopDrafts(): WorkshopDrafts {
+export function emptyWorkshopDrafts(rules: WorkshopRules = DEFAULT_WORKSHOP_RULES): WorkshopDrafts {
+  const start = { x: rules.startX, y: rules.startY, width: rules.startSize };
   return {
-    front: { file: null, x: 50, y: 45, width: 25, notes: "" },
-    back: { file: null, x: 50, y: 45, width: 25, notes: "" },
+    front: { file: null, ...start, notes: "" },
+    back: { file: null, ...start, notes: "" },
   };
 }
 export function updateWorkshopSide(

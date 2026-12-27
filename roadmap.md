@@ -7,7 +7,7 @@
 - [x] Añadir ampliación de fotos en portada, catálogo y página de prenda; comprobar escritorio y teléfono.
 
 - [ ] Datos reales de pago (banco, cédula/RIF, teléfono, datos Binance, cuenta) — en espera del usuario; ahora puede cargarlos él mismo en Administración → Ajustes.
-- [ ] Desconectar la tienda Shopify, que ya no se usa — solo si el usuario lo pide.
+- [x] Tienda Shopify desconectada por el usuario.
 
 - [x] Rediseñar portada, catálogo y presentación compartida en estilo streetwear blanco y negro con el logo propio.
 - [x] Verificar escritorio, móvil, carrito y navegación sin modificar las reglas de compra.
@@ -74,3 +74,12 @@
 - [x] Pedidos: botones de avance por etapa con volver atrás y cancelar, autoaprobación para administradores y eliminación de pedidos cancelados; comprobado con un pedido temporal ya eliminado, pedidos reales intactos.
 
 - [x] Exigir guía ZOOM guardada antes de marcar Enviado; bloqueo sin guía y avance después de guardarla comprobados con pedidos temporales ya eliminados.
+
+- [x] Ajustes: colores, modo oscuro, letras, tamaños de logo y franja (pestaña Colores y letras).
+- [x] Ajustes: nombres, orden y visibilidad del menú, enlace Administración y redes adicionales (pestaña Menú).
+- [x] Ajustes: columnas, filtros, orden inicial, segunda foto y lupa del catálogo (pestaña Catálogo).
+- [x] Ajustes: prefijo de pedido, enlace y botón de rastreo, formato de precios, mensajes de WhatsApp y asunto del correo (pestaña Pedidos).
+- [x] Ajustes: textos de la página del taller, tamaño y formatos de archivo y límites del diseño (pestaña Taller).
+- [x] Ajustes: título y descripción por página para buscadores y enlaces compartidos (pestaña Buscadores).
+- [x] Nuevos ajustes verificados en computadora y teléfono con guardado simulado, sin modificar los ajustes reales.
+- [ ] Ancho y separación de las secciones editables desde Ajustes — no incluido en esta entrega; hacerlo si el usuario lo pide.

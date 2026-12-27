@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Package, CreditCard, ShoppingBag, MessageCircle } from "lucide-react";
 import { useSettings } from "@/hooks/useSettings";
+import { whatsappLink } from "@/lib/site-extras";
 
 const STEP_ICONS = [ShoppingBag, CreditCard, Package];
 
@@ -83,7 +84,7 @@ export function ShippingGuide({ page = false }: { page?: boolean }) {
             )}
             {settings.whatsappNumber && (
               <a
-                href={`https://wa.me/${settings.whatsappNumber.replace(/\D/g, "")}`}
+                href={whatsappLink(settings.whatsappNumber, settings.site.whatsapp.shippingMessage)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-6 inline-flex items-center gap-3 rounded-full border border-foreground px-5 py-3 text-sm font-semibold"
@@ -99,18 +100,18 @@ export function ShippingGuide({ page = false }: { page?: boolean }) {
 }
 
 export function WhatsAppContact() {
-  const { whatsappNumber } = useSettings();
-  if (!whatsappNumber) return null;
+  const { whatsappNumber, site } = useSettings();
+  if (!whatsappNumber || !site.whatsapp.floating) return null;
   return (
     <a
-      href={`https://wa.me/${whatsappNumber.replace(/\D/g, "")}`}
+      href={whatsappLink(whatsappNumber, site.whatsapp.floatingMessage)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Escribir por WhatsApp"
       className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground shadow-lg"
     >
       <MessageCircle className="size-5" />
-      <span>WhatsApp</span>
+      <span>{site.whatsapp.floatingLabel}</span>
     </a>
   );
 }

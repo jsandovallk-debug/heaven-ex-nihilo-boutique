@@ -18,6 +18,7 @@ import { getAdminCustomers, getAdminCustomerOrders } from "@/lib/admin-customers
 import { ORDER_STATUS_LABELS, ORDER_STATUSES, parseOrderLines } from "@/lib/admin-orders";
 import { formatPrice } from "@/lib/format";
 import { formatOrderNumber } from "@/lib/order-number";
+import { useSettings } from "@/hooks/useSettings";
 
 export const Route = createFileRoute("/_authenticated/admin/clientes")({
   validateSearch: (
@@ -279,6 +280,7 @@ function AdminCustomers() {
   );
 }
 function CustomerDetail({ customer }: { customer: AdminCustomer }) {
+  const { prefix } = useSettings().site.orders;
   const [offset, setOffset] = useState(0);
   const readOrders = useServerFn(getAdminCustomerOrders);
   const orders = useQuery({
@@ -348,7 +350,7 @@ function CustomerDetail({ customer }: { customer: AdminCustomer }) {
               {customerDate(order.created_at)} ·{" "}
               {status ? ORDER_STATUS_LABELS[status] : order.status}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">{formatOrderNumber(order.order_number)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{formatOrderNumber(order.order_number, prefix)}</p>
             {parseOrderLines(order.items).map((line, index) => (
               <p key={index} className="mt-2">
                 {line.quantity} × {line.title}

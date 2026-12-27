@@ -1,10 +1,24 @@
+import { DEFAULT_PRICE_STYLE, type PriceStyle } from "./site-extras";
+
 export const CURRENCY = "USD";
 
-export function formatPrice(amount: number, currency: string = CURRENCY): string {
+// The way prices are written, chosen in Ajustes. The page frame sets it before anything else
+// renders, so every price on the page follows it without passing it around.
+let pageStyle: PriceStyle = DEFAULT_PRICE_STYLE;
+export function setPriceStyle(style: PriceStyle): void {
+  pageStyle = style;
+}
+
+export function formatPrice(amount: number, currency: string = CURRENCY, style: PriceStyle = pageStyle): string {
+  const digits = style.decimals === "auto" && Number.isInteger(amount) ? 0 : 2;
+  const fraction = { minimumFractionDigits: digits, maximumFractionDigits: digits };
   try {
-    return new Intl.NumberFormat("es", { style: "currency", currency }).format(amount);
+    if (style.format === "intl")
+      return new Intl.NumberFormat("es", { style: "currency", currency, ...fraction }).format(amount);
+    const number = new Intl.NumberFormat("es-VE", fraction).format(amount);
+    return style.format === "symbol" && currency === "USD" ? `$${number}` : `${currency} ${number}`;
   } catch {
-    return `${currency} ${amount.toFixed(2)}`;
+    return `${currency} ${amount.toFixed(digits)}`;
   }
 }
 

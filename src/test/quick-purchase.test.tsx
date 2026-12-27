@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProductCard } from "@/components/ProductCard";
 import { useCartStore } from "@/stores/cartStore";
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }));
-vi.mock("@/hooks/useSettings", () => ({ useSettings: () => ({ bsRate: null }) }));
+vi.mock("@/hooks/useSettings", async () => {
+  const { DEFAULT_SITE_CONTENT } = await import("@/lib/site-content");
+  return { useSettings: () => ({ bsRate: null, site: DEFAULT_SITE_CONTENT }) };
+});
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 afterEach(() => { cleanup(); useCartStore.getState().clearCart(); });
 describe("quick purchase", () => {

@@ -10,6 +10,7 @@ import { useCartStore } from "@/stores/cartStore";
 import { VariantSelector } from "@/components/VariantSelector";
 import { imagesForColor, variantsForColor } from "@/lib/product-variants";
 import { ProductImageZoom } from "@/components/ProductImageZoom";
+import { useSettings } from "@/hooks/useSettings";
 
 export const Route = createFileRoute("/product/$handle")({
   loader: async ({ context, params }) => {
@@ -67,6 +68,7 @@ function ProductPage() {
 }
 
 function ProductDetails({ handle }: { handle: string }) {
+  const showZoom = useSettings().site.catalogView.zoom;
   const { data: product } = useSuspenseQuery(productQueryOptions(handle));
   const addItem = useCartStore((state) => state.addItem);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -120,7 +122,7 @@ function ProductDetails({ handle }: { handle: string }) {
                 className="size-full object-cover"
               />
             )}
-            {mainImage && <ProductImageZoom image={mainImage} title={product.title} />}
+            {showZoom && mainImage && <ProductImageZoom image={mainImage} title={product.title} />}
           </div>
           {images.length > 1 && (
             <div className="mt-3 flex flex-wrap gap-3">

@@ -5,10 +5,18 @@ import { useEffect, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { cn } from "@/lib/utils";
+import { NAV_PATHS } from "@/lib/site-extras";
+
+const NAV_TEXT = { small: "text-[10px]", medium: "text-xs", large: "text-sm" } as const;
+// The logo gives way on narrow phones instead of sliding under the buttons beside it.
+const LOGO_WIDTH = { small: "w-full max-w-24 sm:max-w-32", medium: "w-full max-w-32 sm:max-w-44", large: "w-full max-w-40 sm:max-w-56" } as const;
 
 export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
   const { brandName, site } = useSettings();
-  const { announcement, appearance } = site;
+  const { announcement, appearance, theme } = site;
+  const links = site.nav.items.filter((item) => item.visible);
+  const catalogLink = links.find((item) => item.key === "catalog");
+  const secondary = links.filter((item) => item.key !== "home" && item.key !== "catalog");
   const lightBar = appearance.barStyle === "light";
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
@@ -39,7 +47,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
                 >
                   {[brandName, ...announcement.messages, brandName].flatMap((message, i) => [
                     <span key={`m${i}`}>{message}</span>,
-                    <span key={`s${i}`}>✦</span>,
+                    <span key={`s${i}`}>{theme.separator}</span>,
                   ])}
                 </div>
               ))}
@@ -60,43 +68,29 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
       )}
       <div className="mx-auto grid h-20 max-w-[1440px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 sm:px-10">
         <div className="flex min-w-0 items-center gap-8">
-          <Link to="/" aria-label={`${brandName} — Inicio`} className="min-w-0 shrink-0">
-            <BrandLogo className="w-32 sm:w-44" />
+          <Link to="/" aria-label={`${brandName} — Inicio`} className="min-w-0">
+            <BrandLogo className={LOGO_WIDTH[theme.headerLogo]} />
           </Link>
-          <nav className="ml-6 hidden items-center gap-5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground lg:flex">
-            <Link
-              to="/"
-              activeOptions={{ exact: true }}
-              activeProps={{ className: "text-foreground" }}
-              className="transition-colors hover:text-foreground"
-            >
-              Inicio
-            </Link>
-            <Link
-              to="/catalogo"
-              activeProps={{ className: "text-foreground" }}
-              className="transition-colors hover:text-foreground"
-            >
-              Catálogo
-            </Link>
-            <Link to="/taller" className="hover:text-foreground">
-              Taller
-            </Link>
-            <Link to="/como-pedir" className="hover:text-foreground">
-              Cómo pedir
-            </Link>
-            <Link to="/envios" className="hover:text-foreground">
-              Envíos
-            </Link>
+          <nav className={cn("ml-6 hidden items-center gap-5 font-semibold uppercase tracking-[0.12em] text-muted-foreground lg:flex", NAV_TEXT[theme.navSize])}>
+            {links.map((item) => (
+              <Link
+                key={item.key}
+                to={NAV_PATHS[item.key]}
+                activeOptions={{ exact: item.key === "home" }}
+                activeProps={{ className: "text-foreground" }}
+                className="transition-colors hover:text-foreground"
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <Link
-            to="/catalogo"
-            className="text-xs uppercase tracking-[0.2em] text-muted-foreground lg:hidden"
-          >
-            Catálogo
-          </Link>
+          {catalogLink && (
+            <Link to="/catalogo" className={cn("uppercase tracking-[0.2em] text-muted-foreground lg:hidden", NAV_TEXT[theme.navSize])}>
+              {catalogLink.label}
+            </Link>
+          )}
           <Link
             to={signedIn ? "/mi-cuenta" : "/auth"}
             aria-label={signedIn ? "Mi cuenta" : "Entrar"}
@@ -107,14 +101,18 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
           <CartDrawer />
         </div>
       </div>
-      <nav
-        aria-label="Información de compra"
-        className="flex justify-center gap-8 border-t border-border py-3 text-xs font-semibold uppercase tracking-wider lg:hidden"
-      >
-        <Link to="/taller">Taller</Link>
-        <Link to="/como-pedir">Cómo pedir</Link>
-        <Link to="/envios">Envíos</Link>
-      </nav>
+      {secondary.length > 0 && (
+        <nav
+          aria-label="Información de compra"
+          className={cn("flex flex-wrap justify-center gap-x-8 gap-y-2 border-t border-border px-4 py-3 font-semibold uppercase tracking-wider lg:hidden", NAV_TEXT[theme.navSize])}
+        >
+          {secondary.map((item) => (
+            <Link key={item.key} to={NAV_PATHS[item.key]}>
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      )}
     </header>
   );
 }

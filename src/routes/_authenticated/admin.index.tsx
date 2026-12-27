@@ -33,6 +33,7 @@ import { formatPrice } from "@/lib/format";
 import { paymentMethodLabel } from "@/lib/payment-methods";
 import { customerHead } from "@/lib/customer";
 import { formatOrderNumber } from "@/lib/order-number";
+import { useSettings } from "@/hooks/useSettings";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   validateSearch: (s: Record<string, unknown>): { estado?: string } => {
@@ -50,6 +51,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 const PAGE = 50;
 
 function AdminOrders() {
+  const { prefix } = useSettings().site.orders;
   const { estado } = Route.useSearch();
   const status = ORDER_STATUSES.find((s) => s === estado);
   const [limit, setLimit] = useState(PAGE);
@@ -178,7 +180,7 @@ function AdminOrders() {
                       timeStyle: "short",
                     })}
                     {" · "}
-                    <span>{formatOrderNumber(order.order_number)}</span>
+                    <span>{formatOrderNumber(order.order_number, prefix)}</span>
                   </p>
                   <p className="mt-1 text-lg">{order.customer_name}</p>
                 </div>

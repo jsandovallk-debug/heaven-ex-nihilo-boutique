@@ -15,14 +15,15 @@ export function ProductCard({ product, preferredColor }: { product: Product; pre
   const [chosenColor, setChosenColor] = useState<string | null>(null);
   const [hoveredColor, setHoveredColor] = useState<string | null>(null);
   const [loadedBack, setLoadedBack] = useState<string | null>(null);
+  const { bsRate, site } = useSettings();
+  const { hoverBack, zoom } = site.catalogView;
   // A color picked in the catalog filters is shown first, until the visitor chooses another.
   const preferred = preferredColor ? product.variants.find((v) => colorKey(v.color) === colorKey(preferredColor))?.color : undefined;
   const color = chosenColor ?? preferred ?? product.variants[0]?.color ?? "";
   const variants = variantsForColor(product.variants, color);
   const [image, backImage] = imagesForColor(product.images, color);
-  const showBack = hoveredColor === color && backImage != null && loadedBack === backImage.path;
+  const showBack = hoverBack && hoveredColor === color && backImage != null && loadedBack === backImage.path;
   const addItem = useCartStore((state) => state.addItem);
-  const { bsRate } = useSettings();
   const selected = variants.length === 1 ? variants[0] : variants.find((v) => v.id === selectedId);
   const handleAdd = () => {
     if (!selected) return;
@@ -54,7 +55,7 @@ export function ProductCard({ product, preferredColor }: { product: Product; pre
             className="size-full object-cover transition-transform duration-700 ease-out motion-reduce:transition-none"
           />
         )}
-        {backImage && (
+        {hoverBack && backImage && (
           <img
             key={backImage.path}
             src={imageUrl(backImage.path)}
@@ -72,7 +73,7 @@ export function ProductCard({ product, preferredColor }: { product: Product; pre
         <span className="absolute left-3 top-3 border border-border bg-background px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em]">{soldOut ? "Agotado" : product.category || "Colección"}</span>
         <span className="absolute bottom-3 right-3 grid size-8 place-items-center bg-background text-foreground"><ArrowUpRight className="size-4" /></span>
       </Link>
-      {image && <ProductImageZoom image={showBack && backImage ? backImage : image} title={product.title} onOpen={() => setHoveredColor(null)} />}
+      {zoom && image && <ProductImageZoom image={showBack && backImage ? backImage : image} title={product.title} onOpen={() => setHoveredColor(null)} />}
       </div>
       <div className="flex flex-1 flex-col border-t border-border p-3 sm:p-5" onPointerEnter={() => setHoveredColor(null)} onPointerMove={() => setHoveredColor(null)}>
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:justify-between sm:gap-3">
@@ -93,14 +94,18 @@ export function ProductCard({ product, preferredColor }: { product: Product; pre
   );
 }
 
+const MOBILE_COLUMNS = { 1: "grid-cols-1", 2: "grid-cols-2" } as const;
+const DESKTOP_COLUMNS = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" } as const;
+
 export function ProductGrid({ products, preferredColor }: { products: Product[]; preferredColor?: string | undefined }) {
+  const view = useSettings().site.catalogView;
   if (products.length === 0) {
     return (
       <p className="py-20 text-center text-sm text-muted-foreground">No se encontraron productos.</p>
     );
   }
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
+    <div className={`grid gap-3 sm:gap-6 ${MOBILE_COLUMNS[view.columnsMobile]} ${DESKTOP_COLUMNS[view.columnsDesktop]}`}>
       {products.map((product) => (
         <ProductCard key={product.id} product={product} preferredColor={preferredColor} />
       ))}

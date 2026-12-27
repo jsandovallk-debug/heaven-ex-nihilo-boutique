@@ -3,9 +3,11 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Pause, Play } from "lucide-react";
 import { imageUrl, type Product, type ProductImage } from "@/lib/catalog";
 import { ProductImageZoom } from "@/components/ProductImageZoom";
+import { useSettings } from "@/hooks/useSettings";
 
 /** Cover photos that take turns. Visitors can stop them, and they never start with reduced motion. */
 export function HeroSlideshow({ slides, seconds }: { slides: Array<{ product: Product; image: ProductImage }>; seconds: number }) {
+  const { zoom } = useSettings().site.catalogView;
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const many = slides.length > 1;
@@ -55,7 +57,7 @@ export function HeroSlideshow({ slides, seconds }: { slides: Array<{ product: Pr
             <ArrowUpRight className="size-5 shrink-0" />
           </div>
         </Link>
-        <ProductImageZoom image={photo} title={current.title} onOpen={() => setPlaying(false)} />
+        {zoom && <ProductImageZoom image={photo} title={current.title} onOpen={() => setPlaying(false)} />}
       </div>
       {many && (
         <div className="mt-3 flex items-center justify-between gap-3">

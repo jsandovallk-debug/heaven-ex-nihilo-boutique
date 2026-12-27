@@ -2,7 +2,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { placementSchema, validateDesign } from "./workshop";
+import { placementSchemaFor, validateDesign } from "./workshop";
+import { parseSiteContent } from "./site-content";
+import { DEFAULT_WORKSHOP_RULES, type WorkshopRules } from "./site-extras";
+
+// The request is first checked against the widest limits the store can ever allow; the limits
+// saved in Ajustes are applied inside the handler, where the settings can be read.
+const WIDEST: WorkshopRules = { ...DEFAULT_WORKSHOP_RULES, sizeMin: 5, sizeMax: 90, margin: 0 };
+const placementSchema = placementSchemaFor(WIDEST);
 
 export const saveWorkshopDesign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -36,6 +43,15 @@ export const saveWorkshopDesign = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     setResponseHeader("Cache-Control", "no-store");
+    const settings = await context.supabase.from("store_settings").select("site_content").maybeSingle();
+    if (settings.error) throw new Error("No pudimos comprobar tu diseño. Intenta de nuevo.");
+    const rules = parseSiteContent(settings.data?.site_content).workshopRules;
+    const placement = placementSchemaFor(rules);
+    for (const part of data.second ? [data, data.second] : [data]) {
+      validateDesign(part.file, rules);
+      if (!placement.safeParse({ ...part, variantId: data.variantId }).success)
+        throw new Error("La posición o el tamaño del diseño no están permitidos. Ajústalo en el taller.");
+    }
     const { data: variant, error } = await context.supabase
       .from("product_variants")
       .select(

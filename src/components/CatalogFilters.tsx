@@ -7,12 +7,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { Collection } from "@/lib/catalog";
 import {
   activeFilterCount,
-  DEFAULT_SORT,
   SORT_OPTIONS,
   type CatalogSearch,
   type FilterOptions,
 } from "@/lib/catalog-filters";
 import { colorKey } from "@/lib/product-variants";
+import type { CatalogView } from "@/lib/site-extras";
 
 const ALL = "todas";
 
@@ -103,7 +103,10 @@ export function CatalogFilters({
   collections,
   onChange,
   onClear,
+  view,
 }: {
+  /** Which filters the owner shows, and the order used when the visitor picks none. */
+  view: Pick<CatalogView, "filters" | "defaultSort">;
   search: CatalogSearch;
   options: FilterOptions;
   collections: Collection[];
@@ -112,10 +115,12 @@ export function CatalogFilters({
 }) {
   const [open, setOpen] = useState(false);
   const active = activeFilterCount(search);
+  const show = view.filters;
+  const hasPanel = show.collection || show.category || show.size || show.color || show.price || show.available;
   return (
     <div className="mb-10 space-y-4">
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="relative">
+      {(show.search || show.sort || hasPanel) && <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+        {show.search ? <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
             type="search"
@@ -126,9 +131,9 @@ export function CatalogFilters({
             value={search.q ?? ""}
             onChange={(e) => onChange({ q: e.target.value || undefined })}
           />
-        </div>
+        </div> : <span />}
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 sm:grid-cols-1">
-          <button
+          {hasPanel && <button
             type="button"
             aria-expanded={open}
             aria-controls="catalog-filters"
@@ -137,10 +142,10 @@ export function CatalogFilters({
           >
             <SlidersHorizontal className="size-4" aria-hidden="true" />
             Filtros{active > 0 ? ` (${active})` : ""}
-          </button>
-          <Select
-            value={search.orden ?? DEFAULT_SORT}
-            onValueChange={(value) => onChange({ orden: value === DEFAULT_SORT ? undefined : value })}
+          </button>}
+          {show.sort && <Select
+            value={search.orden ?? view.defaultSort}
+            onValueChange={(value) => onChange({ orden: value === view.defaultSort ? undefined : value })}
           >
             <SelectTrigger aria-label="Ordenar" className="w-full sm:w-56">
               <SelectValue />
@@ -152,15 +157,15 @@ export function CatalogFilters({
                 </SelectItem>
               ))}
             </SelectContent>
-          </Select>
+          </Select>}
         </div>
-      </div>
+      </div>}
 
-      <div
+      {hasPanel && <div
         id="catalog-filters"
         className={`${open ? "grid" : "hidden md:grid"} grid-cols-2 items-end gap-4 border border-border p-4 md:grid-cols-4 lg:grid-cols-6`}
       >
-        {collections.length > 0 && (
+        {show.collection && collections.length > 0 && (
           <Choice
             id="filter-collection"
             label="Colección"
@@ -170,23 +175,23 @@ export function CatalogFilters({
             onChange={(coleccion) => onChange({ coleccion })}
           />
         )}
-        <Choice
+        {show.category && <Choice
           id="filter-category"
           label="Categoría"
           all="Todas"
           value={search.categoria}
           options={options.categories.map((c) => ({ value: c, label: c }))}
           onChange={(categoria) => onChange({ categoria })}
-        />
-        <Choice
+        />}
+        {show.size && <Choice
           id="filter-size"
           label="Talla"
           all="Todas"
           value={search.talla}
           options={options.sizes.map((s) => ({ value: s, label: s }))}
           onChange={(talla) => onChange({ talla })}
-        />
-        {options.colors.length > 0 && (
+        />}
+        {show.color && options.colors.length > 0 && (
           <Choice
             id="filter-color"
             label="Color"
@@ -196,14 +201,14 @@ export function CatalogFilters({
             onChange={(color) => onChange({ color })}
           />
         )}
-        <fieldset className="min-w-0 space-y-2">
+        {show.price && <fieldset className="min-w-0 space-y-2">
           <legend className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Precio (US$)</legend>
           <div className="grid grid-cols-2 gap-2 pt-2">
             <PriceInput id="filter-min" label="Mínimo" value={search.min} onCommit={(min) => onChange({ min: min || undefined })} />
             <PriceInput id="filter-max" label="Máximo" value={search.max} onCommit={(max) => onChange({ max })} />
           </div>
-        </fieldset>
-        <div className="flex min-h-9 items-center gap-3">
+        </fieldset>}
+        {show.available && <div className="flex min-h-9 items-center gap-3">
           <Switch
             id="filter-available"
             checked={search.disponibles === true}
@@ -212,8 +217,8 @@ export function CatalogFilters({
           <Label htmlFor="filter-available" className="text-xs">
             Solo disponibles
           </Label>
-        </div>
-      </div>
+        </div>}
+      </div>}
 
       {active > 0 && (
         <button

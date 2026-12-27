@@ -12,6 +12,8 @@ import {
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ProductGrid } from "@/components/ProductCard";
 import { BRAND_NAME } from "@/lib/brand";
+import { pageMeta } from "@/lib/site-extras";
+import { useSettings } from "@/hooks/useSettings";
 import { collectionsQueryOptions, productsQueryOptions, settingsQueryOptions } from "@/lib/catalog-queries";
 
 export const Route = createFileRoute("/catalogo")({
@@ -22,20 +24,11 @@ export const Route = createFileRoute("/catalogo")({
       context.queryClient.ensureQueryData(productsQueryOptions),
       context.queryClient.ensureQueryData(collectionsQueryOptions),
     ]);
-    return { brandName: settings.brandName };
+    return { brandName: settings.brandName, seo: settings.site.seo.catalog };
   },
   head: ({ loaderData }) => {
     const name = loaderData?.brandName ?? BRAND_NAME;
-    return {
-      meta: [
-        { title: `Catálogo — ${name}` },
-        { name: "description", content: `Explora todas las prendas de ${name} y compra en línea.` },
-        { property: "og:title", content: `Catálogo — ${name}` },
-        { property: "og:description", content: `Explora todas las prendas de ${name} y compra en línea.` },
-        { property: "og:type", content: "website" },
-        { name: "twitter:card", content: "summary" },
-      ],
-    };
+    return { meta: pageMeta(loaderData?.seo, `Catálogo — ${name}`, `Explora todas las prendas de ${name} y compra en línea.`) };
   },
   component: Catalogo,
   errorComponent: () => (
@@ -54,16 +47,22 @@ function Catalogo() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
 
-  const found = sortProducts(filterProducts(products, search, collections), search.orden);
+  const view = useSettings().site.catalogView;
+  const order = search.orden ?? view.defaultSort;
+  const found = sortProducts(filterProducts(products, search, collections), order);
   const chosen = collections.find((c) => c.handle === search.coleccion);
   // Blocks per collection only make sense in the owner's order and when several are on screen.
-  const groups = !search.orden && !chosen && collections.length > 0 ? groupByCollection(found, collections) : null;
+  const groups = order === "colecciones" && !chosen && collections.length > 0 ? groupByCollection(found, collections) : null;
   const filtered = activeFilterCount(search) > 0;
 
   const change = (patch: { [K in keyof CatalogSearch]?: CatalogSearch[K] | undefined }) =>
     void navigate({
       to: ".",
-      search: (prev) => parseCatalogSearch({ ...prev, ...patch }),
+      search: (prev) => {
+        const next = parseCatalogSearch({ ...prev, ...patch });
+        if (next.orden === view.defaultSort) delete next.orden;
+        return next;
+      },
       replace: true,
       resetScroll: false,
     });
@@ -86,6 +85,7 @@ function Catalogo() {
         </p>
       </header>
       <CatalogFilters
+        view={view}
         search={search}
         options={filterOptions(products)}
         collections={collections}

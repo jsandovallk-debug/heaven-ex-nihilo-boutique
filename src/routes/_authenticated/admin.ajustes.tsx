@@ -21,7 +21,8 @@ import {
   HeroFields,
   SectionFields,
 } from "@/components/SiteContentEditor";
-import { isSafeLink, parseSiteContent, savedLogoPaths } from "@/lib/site-content";
+import { isSafeLink, parseSiteContent, savedLogoPaths, siteProblem } from "@/lib/site-content";
+import { CatalogViewFields, NavFields, OrderFields, SeoFields, ThemeFields, WorkshopRuleFields } from "@/components/SiteExtrasEditor";
 
 export const Route = createFileRoute("/_authenticated/admin/ajustes")({
   head: () => ({
@@ -98,6 +99,8 @@ function validate(draft: SettingsDraft): string | null {
       return `El enlace de ${name} debe ser completo y empezar con https://`;
     }
   }
+  const siteError = siteProblem(draft.site);
+  if (siteError) return siteError;
   const paymentError = validatePaymentMethods(draft.paymentMethods);
   if (paymentError) return paymentError;
   return null;
@@ -203,9 +206,15 @@ function SettingsForm({
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="portada">Portada</TabsTrigger>
           <TabsTrigger value="apariencia">Logo y franja</TabsTrigger>
+          <TabsTrigger value="estilo">Colores y letras</TabsTrigger>
+          <TabsTrigger value="menu">Menú</TabsTrigger>
+          <TabsTrigger value="catalogo">Catálogo</TabsTrigger>
           <TabsTrigger value="secciones">Secciones</TabsTrigger>
           <TabsTrigger value="redes">Redes y pie</TabsTrigger>
           <TabsTrigger value="pagos">Pagos</TabsTrigger>
+          <TabsTrigger value="pedidos">Pedidos</TabsTrigger>
+          <TabsTrigger value="taller">Taller</TabsTrigger>
+          <TabsTrigger value="buscadores">Buscadores</TabsTrigger>
         </TabsList>
         <TabsContent value="general" className="mt-8 space-y-12">
           <fieldset className="space-y-5">
@@ -298,6 +307,24 @@ function SettingsForm({
         </TabsContent>
         <TabsContent value="apariencia" className="mt-8 space-y-12">
           <AppearanceFields site={draft.site} onChange={setSite} />
+        </TabsContent>
+        <TabsContent value="estilo" className="mt-8 space-y-12">
+          <ThemeFields site={draft.site} onChange={setSite} />
+        </TabsContent>
+        <TabsContent value="menu" className="mt-8 space-y-12">
+          <NavFields site={draft.site} onChange={setSite} />
+        </TabsContent>
+        <TabsContent value="catalogo" className="mt-8 space-y-12">
+          <CatalogViewFields site={draft.site} onChange={setSite} />
+        </TabsContent>
+        <TabsContent value="pedidos" className="mt-8 space-y-12">
+          <OrderFields site={draft.site} onChange={setSite} />
+        </TabsContent>
+        <TabsContent value="taller" className="mt-8 space-y-12">
+          <WorkshopRuleFields site={draft.site} onChange={setSite} />
+        </TabsContent>
+        <TabsContent value="buscadores" className="mt-8 space-y-12">
+          <SeoFields site={draft.site} onChange={setSite} />
         </TabsContent>
         <TabsContent value="secciones" className="mt-8 space-y-12">
           <SectionFields site={draft.site} onChange={setSite} />

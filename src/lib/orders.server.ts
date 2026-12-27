@@ -3,6 +3,7 @@ import { formatOrderNumber } from "./order-number";
 import type { Json } from "@/integrations/supabase/types";
 import { variantLabel } from "./product-variants";
 import { mapSettings } from "./catalog";
+import { fillText } from "./site-extras";
 import { CURRENCY, formatBs, toBolivares } from "./format";
 import {
   buildOrder,
@@ -164,6 +165,7 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
   const orderNumber = saved.data?.order_number ?? null;
   if (saved.error) console.error("Order number read failed:", saved.error.message);
 
+  const shownNumber = formatOrderNumber(orderNumber, settings.site.orders.prefix);
   const itemsText = order.lines
     .map(
       (l) =>
@@ -176,9 +178,9 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
   try {
     await notifyOwner(
       {
-        subject: `Nuevo pedido ${formatOrderNumber(orderNumber)} con pago local`,
+        subject: fillText(settings.site.orders.notifySubject, { pedido: shownNumber, marca: settings.brandName }),
         text: [
-          `Pedido: ${formatOrderNumber(orderNumber)}`,
+          `Pedido: ${shownNumber}`,
           `Total: ${totalText}`,
           `Método: ${method.label}`,
           `Referencia: ${input.reference}`,

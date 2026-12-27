@@ -140,7 +140,7 @@ function Pagar() {
           Recibimos tu pedido por {confirmation.total} y tu comprobante. Vamos a verificar el pago.
         </p>
         <p className="mt-4 text-xs text-muted-foreground">
-          Número de pedido: <span className="text-foreground">{formatOrderNumber(confirmation.orderNumber)}</span>
+          Número de pedido: <span className="text-foreground">{formatOrderNumber(confirmation.orderNumber, settings.site.orders.prefix)}</span>
         </p>
         <Link
           to="/mi-cuenta"

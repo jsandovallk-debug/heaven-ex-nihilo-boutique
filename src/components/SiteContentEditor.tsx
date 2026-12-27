@@ -20,23 +20,23 @@ import { LegalDocumentDialog } from "@/components/LegalDocumentDialog";
 import type { Product } from "@/lib/catalog";
 import { Checkbox } from "@/components/ui/checkbox";
 
-interface EditorProps {
+export interface EditorProps {
   site: SiteContent;
   onChange: (site: SiteContent) => void;
 }
 
-const legendClass = "text-xs uppercase tracking-[0.25em] text-muted-foreground";
-const hintClass = "text-xs text-muted-foreground";
-const iconButton =
+export const legendClass = "text-xs uppercase tracking-[0.25em] text-muted-foreground";
+export const hintClass = "text-xs text-muted-foreground";
+export const iconButton =
   "inline-flex size-9 shrink-0 items-center justify-center border border-border hover:border-foreground";
-const addButton = "inline-flex items-center gap-2 text-sm underline underline-offset-4";
+export const addButton = "inline-flex items-center gap-2 text-sm underline underline-offset-4";
 
-function usePatch({ site, onChange }: EditorProps) {
+export function usePatch({ site, onChange }: EditorProps) {
   return <K extends keyof SiteContent>(key: K, change: Partial<SiteContent[K]>) =>
     onChange({ ...site, [key]: { ...site[key], ...change } });
 }
 
-function Field({
+export function Field({
   id,
   label,
   hint,
@@ -56,7 +56,7 @@ function Field({
   );
 }
 
-function Toggle({
+export function Toggle({
   id,
   label,
   checked,

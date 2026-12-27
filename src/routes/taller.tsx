@@ -3,12 +3,14 @@ import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { workshopProductsOptions } from "@/lib/catalog-queries";
+import { settingsQueryOptions, workshopProductsOptions } from "@/lib/catalog-queries";
+import { BRAND_NAME } from "@/lib/brand";
+import { pageMeta } from "@/lib/site-extras";
 import { VariantSelector } from "@/components/VariantSelector";
 import { imagesForColor } from "@/lib/product-variants";
 import { imageUrl } from "@/lib/catalog";
 import {
-  DESIGN_TYPES,
+  formatList,
   personalizedPrice,
   validateDesign,
   emptyWorkshopDrafts,
@@ -33,22 +35,19 @@ import {
 export const Route = createFileRoute("/taller")({
   validateSearch: (s: Record<string, unknown>): { prenda?: string } =>
     typeof s["prenda"] === "string" ? { prenda: s["prenda"] } : {},
-  loader: ({ context }) => context.queryClient.ensureQueryData(workshopProductsOptions),
-  head: () => ({
-    meta: [
-      { title: "Taller de personalización — Heaven Ex Nihilo" },
-      {
-        name: "description",
-        content: "Elige tu prenda, sube tu diseño y crea tu pieza con una vista previa simple.",
-      },
-      { property: "og:title", content: "Taller de personalización — Heaven Ex Nihilo" },
-      {
-        property: "og:description",
-        content: "Tu diseño. Nuestra prenda. Personaliza tu próxima pieza.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
+  loader: async ({ context }) => {
+    const [settings] = await Promise.all([
+      context.queryClient.ensureQueryData(settingsQueryOptions),
+      context.queryClient.ensureQueryData(workshopProductsOptions),
+    ]);
+    return { brandName: settings.brandName, seo: settings.site.seo.workshop };
+  },
+  head: ({ loaderData }) => ({
+    meta: pageMeta(
+      loaderData?.seo,
+      `Taller de personalización — ${loaderData?.brandName ?? BRAND_NAME}`,
+      "Elige tu prenda, sube tu diseño y crea tu pieza con una vista previa simple.",
+    ),
   }),
   errorComponent: () => (
     <p role="alert" className="p-10">
@@ -73,7 +72,9 @@ function WorkshopContent() {
   const color = chosenColor ?? product?.variants[0]?.color ?? "";
   const variant = product?.variants.find((v) => v.id === variantId);
   const [side, setSide] = useState<"front" | "back">("front");
-  const [drafts, setDrafts] = useState(emptyWorkshopDrafts);
+  const settings = useSettings();
+  const { workshopRules: rules, workshopPage: page } = settings.site;
+  const [drafts, setDrafts] = useState(() => emptyWorkshopDrafts(rules));
   const { x, y, width, notes, file } = drafts[side];
   const updateSide = (patch: Partial<SideDraft>) => {
     setDrafts((current) => updateWorkshopSide(current, side, patch));
@@ -90,7 +91,6 @@ function WorkshopContent() {
   const addItem = useCartStore((s) => s.addItem);
   const items = useCartStore((s) => s.items);
   const hydrated = useHydrated();
-  const settings = useSettings();
   const save = useServerFn(saveWorkshopDesign);
   const client = useQueryClient();
   useEffect(() => {
@@ -140,7 +140,7 @@ function WorkshopContent() {
     setVariantId("");
     setChosenColor(null);
     setSaved(false);
-    setDrafts(emptyWorkshopDrafts());
+    setDrafts(emptyWorkshopDrafts(rules));
     setSide("front");
     void navigate({ to: "/taller", search: { prenda: id } });
   };
@@ -180,18 +180,11 @@ function WorkshopContent() {
   };
   return (
     <section className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-20">
-      <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-        Heaven / Crea desde cero
-      </p>
-      <h1 className="mt-4 text-5xl leading-none sm:text-7xl">
-        Taller de
-        <br />
-        personalización
-      </h1>
-      <p className="mt-6 max-w-xl text-sm leading-relaxed text-muted-foreground">
-        Compra una pieza de la colección o dale tu toque propio. Aquí eliges la prenda, subes tu
-        diseño ya listo y ajustas cómo quieres colocarlo.
-      </p>
+      {page.eyebrow && <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{page.eyebrow}</p>}
+      <h1 className="mt-4 whitespace-pre-line text-5xl leading-none sm:text-7xl">{page.title}</h1>
+      {page.intro && (
+        <p className="mt-6 max-w-xl whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{page.intro}</p>
+      )}
       <div className="mt-9 flex flex-wrap gap-3 text-xs font-semibold">
         <span className="rounded-full border px-4 py-2">01 · Prenda</span>
         <span className="rounded-full border px-4 py-2">02 · Diseño</span>
@@ -280,11 +273,9 @@ function WorkshopContent() {
                 />
               )}
             </div>
-            <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-              Vista previa orientativa, no una simulación exacta del estampado. Las proporciones y
-              colores finales dependen del archivo y la prenda. Un PDF se adjunta como original, sin
-              vista previa sobre la prenda.
-            </p>
+            {page.previewNote && (
+              <p className="mt-4 whitespace-pre-line text-xs leading-relaxed text-muted-foreground">{page.previewNote}</p>
+            )}
           </div>
           <fieldset disabled={mutation.isPending} className="min-w-0 space-y-7">
             <div>
@@ -327,14 +318,14 @@ function WorkshopContent() {
                 {drafts.back.file?.name ?? "Sin diseño"}
               </p>
               <label htmlFor="workshop-file" className="text-sm">
-                Diseño listo · PNG, JPG, WebP o PDF (máx. 10 MB)
+                Diseño listo · {formatList(rules)} (máx. {rules.maxMb} MB)
               </label>
               <Input
                 key={`${prenda}:${side}:${file?.name ?? "empty"}`}
                 id="workshop-file"
                 type="file"
                 className="mt-3"
-                accept={DESIGN_TYPES.join(",")}
+                accept={rules.formats.join(",")}
                 disabled={mutation.isPending}
                 onChange={(e) => {
                   const selected = e.target.files?.[0];
@@ -343,7 +334,7 @@ function WorkshopContent() {
                     return;
                   }
                   try {
-                    validateDesign(selected);
+                    validateDesign(selected, rules);
                     setFile(selected);
                   } catch (error) {
                     setFile(null);
@@ -366,24 +357,24 @@ function WorkshopContent() {
                     id: "design-width",
                     label: "Tamaño del diseño",
                     value: width,
-                    min: 10,
-                    max: 55,
+                    min: rules.sizeMin,
+                    max: rules.sizeMax,
                     set: setWidth,
                   },
                   {
                     id: "design-x",
                     label: "Posición horizontal",
                     value: x,
-                    min: 15,
-                    max: 85,
+                    min: rules.margin,
+                    max: 100 - rules.margin,
                     set: setX,
                   },
                   {
                     id: "design-y",
                     label: "Posición vertical",
                     value: y,
-                    min: 15,
-                    max: 85,
+                    min: rules.margin,
+                    max: 100 - rules.margin,
                     set: setY,
                   },
                 ].map((control) => (

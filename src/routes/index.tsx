@@ -9,6 +9,7 @@ import { WorkshopSection } from "@/components/WorkshopSection";
 import { ProductGrid } from "@/components/ProductCard";
 import { useSettings } from "@/hooks/useSettings";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
+import { pageMeta } from "@/lib/site-extras";
 import { collectionsQueryOptions, productsQueryOptions, settingsQueryOptions } from "@/lib/catalog-queries";
 
 export const Route = createFileRoute("/")({
@@ -18,26 +19,18 @@ export const Route = createFileRoute("/")({
       context.queryClient.ensureQueryData(settingsQueryOptions),
       context.queryClient.ensureQueryData(collectionsQueryOptions),
     ]);
-    return { brandName: settings.brandName, brandTagline: settings.brandTagline };
+    return { brandName: settings.brandName, brandTagline: settings.brandTagline, seo: settings.site.seo.home };
   },
   head: ({ loaderData }) => {
     const name = loaderData?.brandName ?? BRAND_NAME;
     const tagline = loaderData?.brandTagline ?? BRAND_TAGLINE;
     return {
-      meta: [
-        { title: `${name} — Colección y estilo propio` },
-        {
-          name: "description",
-          content: `${name}. ${tagline} Descubre la colección y compra en línea.`,
-        },
-        { property: "og:title", content: `${name} — Colección y estilo propio` },
-        {
-          property: "og:description",
-          content: `${tagline} Descubre la colección y compra en línea.`,
-        },
-        { property: "og:type", content: "website" },
-        { name: "twitter:card", content: "summary_large_image" },
-      ],
+      meta: pageMeta(
+        loaderData?.seo,
+        `${name} — Colección y estilo propio`,
+        `${name}. ${tagline} Descubre la colección y compra en línea.`,
+        "summary_large_image",
+      ),
     };
   },
   component: Index,

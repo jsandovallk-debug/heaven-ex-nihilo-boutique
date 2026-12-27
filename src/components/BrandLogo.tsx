@@ -17,7 +17,7 @@ export function BrandLogo({ className, lazy = false, cover = false }: { classNam
       height={custom?.height ?? 166}
       loading={lazy ? "lazy" : "eager"}
       fetchPriority={cover ? "high" : "auto"}
-      className={cn("brand-logo h-auto", className)}
+      className={cn("brand-logo h-auto", site.theme.invertLogo && "brand-logo-inverse", className)}
     />
   );
 }

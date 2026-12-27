@@ -13,6 +13,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { BRAND_NAME, BRAND_TAGLINE } from "../lib/brand";
+import { DEFAULT_THEME, fontsHref, themeCss } from "../lib/site-extras";
+import { setPriceStyle } from "../lib/format";
 import { SiteHeader } from "../components/SiteHeader";
 import { WhatsAppContact } from "../components/StoreGuide";
 import { SiteFooter } from "../components/SiteFooter";
@@ -85,7 +87,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   loader: async ({ context }) => {
     const settings = await context.queryClient.ensureQueryData(settingsQueryOptions);
-    return { brandName: settings.brandName, brandTagline: settings.brandTagline };
+    return { brandName: settings.brandName, brandTagline: settings.brandTagline, fonts: fontsHref(settings.site.theme) };
   },
   head: ({ loaderData }) => {
     const name = loaderData?.brandName ?? BRAND_NAME;
@@ -114,7 +116,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
         {
           rel: "stylesheet",
-          href: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap",
+          href: loaderData?.fonts ?? fontsHref(DEFAULT_THEME),
         },
       ],
     };
@@ -172,11 +174,18 @@ function RootComponent() {
   );
 }
 
-/** Carries the corner style chosen in Ajustes to every page. */
+/** Carries the look chosen in Ajustes (corners, colors, fonts, price format) to every page. */
 function SiteFrame({ children }: { children: ReactNode }) {
-  const { corners } = useSettings().site.appearance;
+  const { appearance, theme, price } = useSettings().site;
+  // Set before the pages below render, so every price follows the saved format.
+  setPriceStyle(price);
+  const css = themeCss(theme);
+  const fonts = fontsHref(theme);
   return (
-    <div className="flex min-h-screen flex-col" data-corners={corners}>
+    <div className="flex min-h-screen flex-col" data-corners={appearance.corners}>
+      {/* A font chosen after the page loaded; the first load already links it from head(). */}
+      {fonts !== fontsHref(DEFAULT_THEME) && <link rel="stylesheet" href={fonts} precedence="default" />}
+      {css && <style>{css}</style>}
       {children}
     </div>
   );
