@@ -1,4 +1,5 @@
 import { notifyOwner } from "@lovable.dev/email-js";
+import { formatOrderNumber } from "./order-number";
 import type { Json } from "@/integrations/supabase/types";
 import { variantLabel } from "./product-variants";
 import { mapSettings } from "./catalog";
@@ -31,12 +32,12 @@ export interface NewOrderInput {
 }
 
 export type NewOrderResult =
-  { ok: true; orderId: string; total: number; currency: string } | { ok: false; error: string };
+  { ok: true; orderId: string; orderNumber: number | null; total: number; currency: string } | { ok: false; error: string };
 
 export async function createOrder(input: NewOrderInput): Promise<NewOrderResult> {
   const id = crypto.randomUUID();
   // Filled only by bots: pretend it worked and store nothing.
-  if (input.trap) return { ok: true, orderId: id, total: 0, currency: CURRENCY };
+  if (input.trap) return { ok: true, orderId: id, orderNumber: null, total: 0, currency: CURRENCY };
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -159,6 +160,10 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
     return { ok: false, error: "No pudimos registrar tu pedido. Intenta de nuevo." };
   }
 
+  const saved = await supabaseAdmin.from("orders").select("order_number").eq("id", id).single();
+  const orderNumber = saved.data?.order_number ?? null;
+  if (saved.error) console.error("Order number read failed:", saved.error.message);
+
   const itemsText = order.lines
     .map(
       (l) =>
@@ -171,9 +176,9 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
   try {
     await notifyOwner(
       {
-        subject: "Nuevo pedido con pago local",
+        subject: `Nuevo pedido ${formatOrderNumber(orderNumber)} con pago local`,
         text: [
-          `Pedido: ${id}`,
+          `Pedido: ${formatOrderNumber(orderNumber)}`,
           `Total: ${totalText}`,
           `Método: ${method.label}`,
           `Referencia: ${input.reference}`,
@@ -196,5 +201,5 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
     console.error("Order saved but owner notification failed");
   }
 
-  return { ok: true, orderId: id, total: order.total, currency: order.currency };
+  return { ok: true, orderId: id, orderNumber, total: order.total, currency: order.currency };
 }

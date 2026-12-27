@@ -46,3 +46,4 @@ use the editor.
 
 - Payment methods are owner-defined entries in store_settings.payment_methods; order inserts snapshot their label in orders.payment_method_label, so renaming or deleting a method never relabels prior purchases.
 - Order stages move one step at a time (forward or back) and are enforced in `set_order_status`; only cancelled orders can be removed, through the admin-checked `delete_cancelled_order` RPC, with stored files cleaned up afterwards by `deleteCancelledOrder` (why: the buttons in `/admin` are only the UI, the database is the rule).
+- Display order numbers come from the immutable database sequence in `orders.order_number`, formatted only by `formatOrderNumber`; UUIDs remain action and ownership keys (why: concurrent purchases and deletions must not duplicate numbers or change access checks).

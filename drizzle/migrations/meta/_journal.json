@@ -127,6 +127,13 @@
       "when": 1798360962744,
       "tag": "0017_require_zoom_tracking_before_shipped",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798361325421,
+      "tag": "0018_friendly_order_numbers",
+      "breakpoints": true
     }
   ]
 }

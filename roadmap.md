@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Numerar pedidos como HVN-0001 y añadir Rastrear envío ZOOM en Mi cuenta; números automáticos e inmutables, pantallas y enlace en computadora/teléfono comprobados con pedidos temporales ya eliminados.
+
 - [x] Mostrar segunda foto al pasar el cursor sobre las prendas; conservar primera foto en teléfono y verificar zoom y colores con fotos simuladas, sin modificar prendas reales.
 
 - [x] Añadir ampliación de fotos en portada, catálogo y página de prenda; comprobar escritorio y teléfono.

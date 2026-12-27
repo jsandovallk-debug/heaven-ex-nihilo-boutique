@@ -160,6 +160,7 @@ export type Database = {
           id: string
           identity_document: string
           items: NonNullable<Json>
+          order_number: number | null
           payment_method: string
           payment_method_label: string | null
           payment_reference: string
@@ -184,6 +185,7 @@ export type Database = {
           id?: string
           identity_document?: string
           items: NonNullable<Json>
+          order_number?: number | null
           payment_method: string
           payment_method_label?: string | null
           payment_reference: string
@@ -207,6 +209,7 @@ export type Database = {
           id?: string
           identity_document?: string
           items?: NonNullable<Json>
+          order_number?: number | null
           payment_method?: string
           payment_method_label?: string | null
           payment_reference?: string

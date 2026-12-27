@@ -1,0 +1,12 @@
+LOCK TABLE public.orders IN ACCESS EXCLUSIVE MODE;
+CREATE SEQUENCE public.order_number_seq AS bigint START WITH 1;
+ALTER TABLE public.orders ADD COLUMN order_number bigint;
+WITH numbered AS (SELECT id,row_number() OVER (ORDER BY created_at,id) AS number FROM public.orders) UPDATE public.orders o SET order_number=n.number FROM numbered n WHERE o.id=n.id;
+SELECT setval('public.order_number_seq',coalesce((SELECT max(order_number) FROM public.orders),1),(SELECT count(*)>0 FROM public.orders));
+ALTER TABLE public.orders ADD CONSTRAINT orders_order_number_unique UNIQUE (order_number), ADD CONSTRAINT orders_order_number_positive CHECK (order_number>0);
+ALTER SEQUENCE public.order_number_seq OWNED BY public.orders.order_number;
+REVOKE ALL ON SEQUENCE public.order_number_seq FROM PUBLIC,anon,authenticated;
+CREATE FUNCTION public.assign_order_number() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN IF TG_OP='INSERT' THEN NEW.order_number:=nextval('public.order_number_seq'); ELSE NEW.order_number:=OLD.order_number; END IF; RETURN NEW; END; $$;
+REVOKE ALL ON FUNCTION public.assign_order_number() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER assign_order_number BEFORE INSERT OR UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.assign_order_number();
+COMMENT ON COLUMN public.orders.order_number IS 'Immutable sequential display number, formatted as HVN-0001; UUID remains the internal identifier.';

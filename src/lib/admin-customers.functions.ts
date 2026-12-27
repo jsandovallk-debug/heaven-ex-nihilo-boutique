@@ -44,7 +44,7 @@ export const getAdminCustomerOrders = createServerFn({ method: "GET" })
       throw new Error("Solo administradores pueden consultar clientes.");
     const result = await context.supabase
       .from("orders")
-      .select("id,created_at,status,total_amount,currency,items", { count: "exact" })
+      .select("id,order_number,created_at,status,total_amount,currency,items", { count: "exact" })
       .eq("user_id", data.id)
       .order("created_at", { ascending: false })
       .order("id")

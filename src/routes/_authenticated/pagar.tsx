@@ -17,6 +17,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { BRAND_NAME } from "@/lib/brand";
 import { formatBs, formatPrice, toBolivares } from "@/lib/format";
 import { submitOrder } from "@/lib/orders.functions";
+import { formatOrderNumber } from "@/lib/order-number";
 import { MAX_PROOF_BYTES, PROOF_MIME_TYPES, type PaymentMethodId } from "@/lib/payment-methods";
 import { cartItemKey, cartTotal, useCartStore } from "@/stores/cartStore";
 
@@ -50,7 +51,7 @@ export const Route = createFileRoute("/_authenticated/pagar")({
 });
 
 interface Confirmation {
-  orderId: string;
+  orderNumber: number | null;
   total: string;
 }
 
@@ -78,7 +79,7 @@ function Pagar() {
     onSuccess: (result) => {
       if (result.ok) {
         setConfirmation({
-          orderId: result.orderId,
+          orderNumber: result.orderNumber,
           total: formatPrice(result.total, result.currency),
         });
         clearCart();
@@ -139,7 +140,7 @@ function Pagar() {
           Recibimos tu pedido por {confirmation.total} y tu comprobante. Vamos a verificar el pago.
         </p>
         <p className="mt-4 text-xs text-muted-foreground">
-          Número de pedido: <span className="text-foreground">{confirmation.orderId}</span>
+          Número de pedido: <span className="text-foreground">{formatOrderNumber(confirmation.orderNumber)}</span>
         </p>
         <Link
           to="/mi-cuenta"

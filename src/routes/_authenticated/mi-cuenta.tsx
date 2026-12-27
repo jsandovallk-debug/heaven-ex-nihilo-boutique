@@ -15,6 +15,7 @@ import {
 import { canReplaceProof, customerHead, historySchema, profileSchema } from "@/lib/customer";
 import { ORDER_STATUS_LABELS, ORDER_STATUSES, parseOrderLines } from "@/lib/admin-orders";
 import { formatPrice } from "@/lib/format";
+import { formatOrderNumber } from "@/lib/order-number";
 import { paymentMethodLabel, PROOF_MIME_TYPES } from "@/lib/payment-methods";
 import { useSettings } from "@/hooks/useSettings";
 import type { Database } from "@/integrations/supabase/types";
@@ -195,7 +196,7 @@ function CustomerOrder({
     <article className="rounded-2xl border border-border p-5 sm:p-7">
       <div className="flex flex-col gap-4 sm:flex-row sm:justify-between">
         <div className="min-w-0">
-          <h3 className="break-all text-base font-bold">Pedido {order.id}</h3>
+          <h3 className="text-base font-bold">Pedido {formatOrderNumber(order.order_number)}</h3>
           <p className="mt-2 text-xs text-muted-foreground">
             {new Date(order.created_at).toLocaleString("es-VE")}
           </p>
@@ -245,6 +246,16 @@ function CustomerOrder({
               ? `Guía ZOOM: ${order.tracking_number}`
               : "Guía pendiente de asignación"}
           </p>
+          {order.tracking_number?.trim() && (
+            <a
+              href="https://zoom.red/tracking-de-envios-personas/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${buttonClass} mt-3`}
+            >
+              Rastrear envío ZOOM ↗
+            </a>
+          )}
         </div>
       </div>
       {parseOrderLines(order.items).some((l) => l.designId) && <OrderDesigns orderId={order.id} />}
@@ -264,7 +275,7 @@ function CustomerOrder({
         {whatsappNumber && (
           <a
             className={buttonClass}
-            href={`https://wa.me/${whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(`Hola, quiero consultar mi pedido ${order.id}.`)}`}
+            href={`https://wa.me/${whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(`Hola, quiero consultar mi pedido ${formatOrderNumber(order.order_number)}.`)}`}
             target="_blank"
             rel="noopener noreferrer"
           >

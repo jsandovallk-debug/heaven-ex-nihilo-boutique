@@ -32,6 +32,7 @@ import { OrderDesigns } from "@/components/OrderDesigns";
 import { formatPrice } from "@/lib/format";
 import { paymentMethodLabel } from "@/lib/payment-methods";
 import { customerHead } from "@/lib/customer";
+import { formatOrderNumber } from "@/lib/order-number";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   validateSearch: (s: Record<string, unknown>): { estado?: string } => {
@@ -177,7 +178,7 @@ function AdminOrders() {
                       timeStyle: "short",
                     })}
                     {" · "}
-                    <span className="break-all">{order.id}</span>
+                    <span>{formatOrderNumber(order.order_number)}</span>
                   </p>
                   <p className="mt-1 text-lg">{order.customer_name}</p>
                 </div>

@@ -17,6 +17,7 @@ import {
 import { getAdminCustomers, getAdminCustomerOrders } from "@/lib/admin-customers.functions";
 import { ORDER_STATUS_LABELS, ORDER_STATUSES, parseOrderLines } from "@/lib/admin-orders";
 import { formatPrice } from "@/lib/format";
+import { formatOrderNumber } from "@/lib/order-number";
 
 export const Route = createFileRoute("/_authenticated/admin/clientes")({
   validateSearch: (
@@ -347,7 +348,7 @@ function CustomerDetail({ customer }: { customer: AdminCustomer }) {
               {customerDate(order.created_at)} ·{" "}
               {status ? ORDER_STATUS_LABELS[status] : order.status}
             </p>
-            <p className="mt-1 break-all text-xs text-muted-foreground">{order.id}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{formatOrderNumber(order.order_number)}</p>
             {parseOrderLines(order.items).map((line, index) => (
               <p key={index} className="mt-2">
                 {line.quantity} × {line.title}
