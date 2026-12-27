@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Mostrar segunda foto al pasar el cursor sobre las prendas; conservar primera foto en teléfono y verificar zoom y colores con fotos simuladas, sin modificar prendas reales.
+
 - [x] Añadir ampliación de fotos en portada, catálogo y página de prenda; comprobar escritorio y teléfono.
 
 - [ ] Datos reales de pago (banco, cédula/RIF, teléfono, correo Zelle, cuenta) — en espera del usuario; ahora puede cargarlos él mismo en Administración → Ajustes.
