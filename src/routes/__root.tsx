@@ -17,6 +17,8 @@ import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { Toaster } from "../components/ui/sonner";
 import { useCartSync } from "../hooks/useCartSync";
+import { settingsQueryOptions } from "../lib/catalog-queries";
+import { supabase } from "../integrations/supabase/client";
 
 function NotFoundComponent() {
   return (
@@ -79,18 +81,24 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
+  loader: async ({ context }) => {
+    const settings = await context.queryClient.ensureQueryData(settingsQueryOptions);
+    return { brandName: settings.brandName, brandTagline: settings.brandTagline };
+  },
+  head: ({ loaderData }) => {
+    const name = loaderData?.brandName ?? BRAND_NAME;
+    const description = `${name}. ${loaderData?.brandTagline ?? BRAND_TAGLINE}`;
+    return {
     // Each content route, / included, must still set its own head(). Never add og:image or
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: BRAND_NAME },
-      { name: "description", content: `${BRAND_NAME}. ${BRAND_TAGLINE}` },
-      { name: "author", content: BRAND_NAME },
-      { property: "og:title", content: BRAND_NAME },
-      { property: "og:description", content: `${BRAND_NAME}. ${BRAND_TAGLINE}` },
+      { title: name },
+      { name: "description", content: description },
+      { name: "author", content: name },
+      { property: "og:title", content: name },
+      { property: "og:description", content: description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -107,7 +115,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Jost:wght@300;400;500&display=swap",
       },
     ],
-  }),
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -130,7 +139,17 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
   useCartSync();
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      void router.invalidate();
+      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

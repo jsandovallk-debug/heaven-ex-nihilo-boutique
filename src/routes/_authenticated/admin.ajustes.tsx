@@ -1,0 +1,350 @@
+import { useState, type FormEvent } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loader2, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
+import { mapSettings, type StoreSettings } from "@/lib/catalog";
+import type { PaymentMethod } from "@/lib/payment-methods";
+
+export const Route = createFileRoute("/_authenticated/admin/ajustes")({
+  component: AdminSettingsPage,
+});
+
+function AdminSettingsPage() {
+  const settings = useQuery({
+    queryKey: ["admin", "settings"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("store_settings").select("*").maybeSingle();
+      if (error) throw error;
+      return mapSettings(data);
+    },
+  });
+
+  return (
+    <div className="max-w-3xl">
+      <h1 className="font-display text-4xl">Ajustes</h1>
+      {settings.isPending && <p className="py-16 text-center text-sm text-muted-foreground">Cargando ajustes…</p>}
+      {settings.isError && (
+        <p role="alert" className="py-16 text-center text-sm text-destructive">
+          No se pudieron cargar los ajustes.
+        </p>
+      )}
+      {settings.data && <SettingsForm key={settings.dataUpdatedAt} initial={settings.data} />}
+      <AdminEmails />
+    </div>
+  );
+}
+
+interface SettingsDraft extends Omit<StoreSettings, "bsRate"> {
+  bsRate: string;
+}
+
+function validate(draft: SettingsDraft): string | null {
+  if (draft.brandName.trim().length < 2) return "Escribe el nombre de la marca.";
+  const rate = draft.bsRate.trim();
+  if (rate !== "" && !(Number(rate) > 0)) return "La tasa debe ser un número mayor que 0, o quedar vacía.";
+  if (!draft.paymentMethods.some((m) => m.enabled)) return "Deja activo al menos un método de pago.";
+  for (const method of draft.paymentMethods) {
+    if (method.enabled && method.details.some((d) => !d.label.trim() || !d.value.trim())) {
+      return `Completa todos los datos de ${method.label} o quita los que estén vacíos.`;
+    }
+  }
+  return null;
+}
+
+function SettingsForm({ initial }: { initial: StoreSettings }) {
+  const [draft, setDraft] = useState<SettingsDraft>({
+    ...initial,
+    bsRate: initial.bsRate != null ? String(initial.bsRate) : "",
+  });
+  const [formError, setFormError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const methods = draft.paymentMethods.map((m) => ({
+        id: m.id,
+        label: m.label,
+        enabled: m.enabled,
+        details: m.details.map((d) => ({ label: d.label.trim(), value: d.value.trim() })),
+      }));
+      const { error } = await supabase
+        .from("store_settings")
+        .update({
+          brand_name: draft.brandName.trim(),
+          brand_tagline: draft.brandTagline.trim(),
+          home_eyebrow: draft.homeEyebrow.trim(),
+          home_quote: draft.homeQuote.trim(),
+          bs_rate: draft.bsRate.trim() === "" ? null : Number(draft.bsRate),
+          payment_methods: methods as unknown as NonNullable<Json>,
+        })
+        .eq("id", true);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Ajustes guardados");
+      await queryClient.invalidateQueries({ queryKey: ["catalog", "settings"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin", "settings"] });
+    },
+    onError: () => setFormError("No se pudieron guardar los ajustes. Intenta de nuevo."),
+  });
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (save.isPending) return;
+    const problem = validate(draft);
+    setFormError(problem);
+    if (!problem) save.mutate();
+  };
+
+  const updateMethod = (id: PaymentMethod["id"], change: (method: PaymentMethod) => PaymentMethod) =>
+    setDraft((d) => ({ ...d, paymentMethods: d.paymentMethods.map((m) => (m.id === id ? change(m) : m)) }));
+
+  const legendClass = "text-xs uppercase tracking-[0.25em] text-muted-foreground";
+
+  return (
+    <form onSubmit={handleSubmit} className="mt-10 space-y-12">
+      <fieldset className="space-y-5">
+        <legend className={legendClass}>Marca y textos</legend>
+        <div className="space-y-2 pt-3">
+          <Label htmlFor="brandName">Nombre de la marca</Label>
+          <Input
+            id="brandName"
+            maxLength={80}
+            value={draft.brandName}
+            onChange={(e) => setDraft({ ...draft, brandName: e.target.value })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="brandTagline">Frase de la marca</Label>
+          <Input
+            id="brandTagline"
+            maxLength={160}
+            value={draft.brandTagline}
+            onChange={(e) => setDraft({ ...draft, brandTagline: e.target.value })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="homeEyebrow">Texto pequeño de la portada</Label>
+          <Input
+            id="homeEyebrow"
+            maxLength={60}
+            value={draft.homeEyebrow}
+            onChange={(e) => setDraft({ ...draft, homeEyebrow: e.target.value })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="homeQuote">Mensaje al final de la portada</Label>
+          <Textarea
+            id="homeQuote"
+            rows={3}
+            maxLength={400}
+            value={draft.homeQuote}
+            onChange={(e) => setDraft({ ...draft, homeQuote: e.target.value })}
+          />
+        </div>
+      </fieldset>
+
+      <fieldset className="space-y-3">
+        <legend className={legendClass}>Tasa en bolívares</legend>
+        <div className="space-y-2 pt-3">
+          <Label htmlFor="bsRate">Bolívares por 1 US$</Label>
+          <Input
+            id="bsRate"
+            inputMode="decimal"
+            className="max-w-48"
+            placeholder="Vacío = no mostrar"
+            value={draft.bsRate}
+            onChange={(e) => setDraft({ ...draft, bsRate: e.target.value.replace(",", ".") })}
+          />
+          <p className="text-xs text-muted-foreground">
+            Si la llenas, la página de pago muestra también el total en bolívares.
+          </p>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className={legendClass}>Métodos de pago</legend>
+        <div className="mt-5 space-y-6">
+          {draft.paymentMethods.map((method) => (
+            <div key={method.id} className="border border-border p-5">
+              <div className="flex items-center justify-between gap-4">
+                <p className="font-medium">{method.label}</p>
+                <div className="flex items-center gap-2">
+                  <Label htmlFor={`enabled-${method.id}`} className="text-xs text-muted-foreground">
+                    {method.enabled ? "Activo" : "Inactivo"}
+                  </Label>
+                  <Switch
+                    id={`enabled-${method.id}`}
+                    aria-label={`Activar ${method.label}`}
+                    checked={method.enabled}
+                    onCheckedChange={(checked) => updateMethod(method.id, (m) => ({ ...m, enabled: checked }))}
+                  />
+                </div>
+              </div>
+              <ul className="mt-4 space-y-3">
+                {method.details.map((detail, index) => (
+                  <li key={index} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] gap-3">
+                    <Input
+                      aria-label={`${method.label}: nombre del dato ${index + 1}`}
+                      placeholder="Dato (p. ej. Banco)"
+                      value={detail.label}
+                      onChange={(e) =>
+                        updateMethod(method.id, (m) => ({
+                          ...m,
+                          details: m.details.map((d, i) => (i === index ? { ...d, label: e.target.value } : d)),
+                        }))
+                      }
+                    />
+                    <Input
+                      aria-label={`${method.label}: ${detail.label || `dato ${index + 1}`}`}
+                      placeholder="Valor"
+                      value={detail.value}
+                      onChange={(e) =>
+                        updateMethod(method.id, (m) => ({
+                          ...m,
+                          details: m.details.map((d, i) => (i === index ? { ...d, value: e.target.value } : d)),
+                        }))
+                      }
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Quitar ${detail.label || "dato"} de ${method.label}`}
+                      onClick={() =>
+                        updateMethod(method.id, (m) => ({ ...m, details: m.details.filter((_, i) => i !== index) }))
+                      }
+                      className="inline-flex size-9 items-center justify-center border border-border hover:border-foreground"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={() =>
+                  updateMethod(method.id, (m) => ({ ...m, details: [...m.details, { label: "", value: "" }] }))
+                }
+                className="mt-4 inline-flex items-center gap-2 text-sm underline underline-offset-4"
+              >
+                <Plus className="size-4" /> Agregar dato
+              </button>
+            </div>
+          ))}
+        </div>
+      </fieldset>
+
+      {formError && (
+        <p role="alert" className="text-sm text-destructive">
+          {formError}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={save.isPending}
+        className="inline-flex h-12 min-w-44 items-center justify-center bg-primary px-8 text-xs uppercase tracking-[0.2em] text-primary-foreground hover:bg-primary/85 disabled:opacity-50"
+      >
+        {save.isPending ? <Loader2 className="size-4 animate-spin" /> : "Guardar ajustes"}
+      </button>
+    </form>
+  );
+}
+
+function AdminEmails() {
+  const { user } = Route.useRouteContext();
+  const [email, setEmail] = useState("");
+  const queryClient = useQueryClient();
+
+  const admins = useQuery({
+    queryKey: ["admin", "emails"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("admin_emails").select("email").order("created_at");
+      if (error) throw error;
+      return data.map((row) => row.email);
+    },
+  });
+
+  const add = useMutation({
+    mutationFn: async (value: string) => {
+      const { error } = await supabase.from("admin_emails").insert({ email: value });
+      if (error && error.code !== "23505") throw error;
+    },
+    onSuccess: async () => {
+      setEmail("");
+      toast.success("Administrador agregado");
+      await queryClient.invalidateQueries({ queryKey: ["admin", "emails"] });
+    },
+    onError: () => toast.error("No se pudo agregar el correo."),
+  });
+
+  const remove = useMutation({
+    mutationFn: async (value: string) => {
+      const { error } = await supabase.rpc("remove_admin", { p_email: value });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Administrador quitado");
+      await queryClient.invalidateQueries({ queryKey: ["admin", "emails"] });
+    },
+    onError: () => toast.error("No se pudo quitar el correo."),
+  });
+
+  const handleAdd = (event: FormEvent) => {
+    event.preventDefault();
+    const value = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      toast.error("Escribe un correo válido.");
+      return;
+    }
+    add.mutate(value);
+  };
+
+  return (
+    <section className="mt-16 border-t border-border pt-10">
+      <h2 className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Administradores</h2>
+      <p className="mt-3 text-sm text-muted-foreground">
+        Las personas con estos correos pueden entrar al panel con su cuenta de Google o de Lovable.
+      </p>
+      <ul className="mt-5 divide-y divide-border border-y border-border">
+        {admins.data?.map((value) => (
+          <li key={value} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3 text-sm">
+            <span className="truncate">{value}</span>
+            {value === user.email.toLowerCase() ? (
+              <span className="text-xs text-muted-foreground">Tú</span>
+            ) : (
+              <button
+                type="button"
+                disabled={remove.isPending}
+                onClick={() => {
+                  if (window.confirm(`¿Quitar el acceso de ${value}?`)) remove.mutate(value);
+                }}
+                className="text-xs underline underline-offset-4"
+              >
+                Quitar
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={handleAdd} className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
+        <div className="space-y-2">
+          <Label htmlFor="adminEmail">Agregar correo</Label>
+          <Input id="adminEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
+        <button
+          type="submit"
+          disabled={add.isPending}
+          className="inline-flex h-9 items-center justify-center border border-foreground px-5 text-xs uppercase tracking-[0.2em] hover:bg-foreground hover:text-background disabled:opacity-50"
+        >
+          Agregar
+        </button>
+      </form>
+    </section>
+  );
+}

@@ -2,20 +2,29 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ProductGrid } from "@/components/ProductCard";
 import { BRAND_NAME } from "@/lib/brand";
-import { productsQueryOptions } from "@/lib/shopify";
+import { productsQueryOptions, settingsQueryOptions } from "@/lib/catalog-queries";
 
 export const Route = createFileRoute("/catalogo")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(productsQueryOptions),
-  head: () => ({
-    meta: [
-      { title: `Catálogo — ${BRAND_NAME}` },
-      { name: "description", content: `Explora todas las prendas de ${BRAND_NAME} y compra en línea.` },
-      { property: "og:title", content: `Catálogo — ${BRAND_NAME}` },
-      { property: "og:description", content: `Explora todas las prendas de ${BRAND_NAME} y compra en línea.` },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  loader: async ({ context }) => {
+    const [, settings] = await Promise.all([
+      context.queryClient.ensureQueryData(productsQueryOptions),
+      context.queryClient.ensureQueryData(settingsQueryOptions),
+    ]);
+    return { brandName: settings.brandName };
+  },
+  head: ({ loaderData }) => {
+    const name = loaderData?.brandName ?? BRAND_NAME;
+    return {
+      meta: [
+        { title: `Catálogo — ${name}` },
+        { name: "description", content: `Explora todas las prendas de ${name} y compra en línea.` },
+        { property: "og:title", content: `Catálogo — ${name}` },
+        { property: "og:description", content: `Explora todas las prendas de ${name} y compra en línea.` },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
   component: Catalogo,
   errorComponent: () => (
     <p className="py-32 text-center text-sm text-muted-foreground">

@@ -9,6 +9,8 @@ export interface CatalogVariant {
   productTitle: string;
   amount: string;
   currencyCode: string;
+  /** Units left; when given, an order cannot ask for more. */
+  stock?: number;
 }
 
 export interface OrderLine {
@@ -35,6 +37,13 @@ export function buildOrder(requested: RequestedLine[], catalog: CatalogVariant[]
   for (const line of requested) {
     const variant = byId.get(line.variantId);
     if (!variant) throw new Error("Una de las prendas ya no está disponible.");
+    if (variant.stock !== undefined && line.quantity > variant.stock) {
+      throw new Error(
+        variant.stock === 0
+          ? `${variant.productTitle} (${variant.title}) está agotado.`
+          : `Solo quedan ${variant.stock} de ${variant.productTitle} (${variant.title}).`,
+      );
+    }
     const unitCents = Math.round(Number.parseFloat(variant.amount) * 100);
     if (currency && currency !== variant.currencyCode) throw new Error("Monedas distintas en el pedido.");
     currency = variant.currencyCode;

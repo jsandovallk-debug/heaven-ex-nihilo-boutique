@@ -30,6 +30,9 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Store
-- Products and cart come from Shopify's Storefront API through `src/lib/shopify.ts` and the zustand cart in `src/stores/cartStore.ts`; never add mock products (why: the catalog is managed in Shopify).
-- Checkout is the site's own `/pagar` page with manual local payments: `submitOrder` (`src/lib/orders.functions.ts`) re-prices the cart from Shopify, stores the order in `orders` and the proof in the private `payment-proofs` bucket; payment details live only in `src/lib/payment-methods.ts` (why: the owner chose local payments over Shopify checkout).
-- The brand name and tagline live only in `src/lib/brand.ts` (why: one place to rename).
+- The catalog (products, sizes with stock, photos) and store settings (brand texts, bolívar rate, payment methods) live in Lovable Cloud tables; public pages read them through `src/lib/catalog.functions.ts` and the query options in `src/lib/catalog-queries.ts`; never add mock products or a second catalog source (why: the owner manages everything from `/admin` and left Shopify).
+- The cart is browser-only (zustand, `src/stores/cartStore.ts`); prices and stock are re-checked on the server at checkout.
+- Checkout is the site's own `/pagar` page with manual local payments: `submitOrder` (`src/lib/orders.functions.ts`) re-prices the cart from the database, stores the proof in the private `payment-proofs` bucket, and the `place_order` SQL function inserts the order and takes stock in one transaction; `set_order_status` returns stock on cancel (why: stock must never drift from orders).
+- The admin panel lives under `src/routes/_authenticated/admin*` and talks to the database with the browser client; access is enforced by RLS with `has_role(..., 'admin')`, and admins are granted by email through `admin_emails` + `claim_admin()` (why: RLS is the security boundary, the route guard only picks the UI).
+- Product photos are in the private `product-images` bucket and served by `/api/public/img/$` (why: the workspace blocks public buckets).
+- `src/lib/brand.ts` holds only fallback brand texts; live values come from `store_settings`.

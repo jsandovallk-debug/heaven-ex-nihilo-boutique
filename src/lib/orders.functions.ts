@@ -12,7 +12,7 @@ const orderSchema = z.object({
   reference: z.string().trim().min(3).max(60),
   trap: z.string().max(200),
   items: z
-    .array(z.object({ variantId: z.string().startsWith("gid://shopify/ProductVariant/"), quantity: z.number().int().min(1).max(50) }))
+    .array(z.object({ variantId: z.string().uuid(), quantity: z.number().int().min(1).max(50) }))
     .min(1)
     .max(50),
 });

@@ -1,0 +1,13 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { fetchProductByHandle, fetchProducts, fetchStoreSettings } from "./catalog.server";
+
+export const getProducts = createServerFn({ method: "GET" }).handler(async () => fetchProducts());
+
+export const getProductByHandle = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ handle: z.string().min(1).max(200) }).parse(d))
+  .handler(async ({ data }) => fetchProductByHandle(data.handle));
+
+export const getStoreSettings = createServerFn({ method: "GET" }).handler(async () =>
+  fetchStoreSettings(),
+);

@@ -10,13 +10,30 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CatalogoRouteImport } from './routes/catalogo'
 import { Route as PagarRouteImport } from './routes/pagar'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as ProductHandleRouteImport } from './routes/product.$handle'
+import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminAjustesRouteImport } from './routes/_authenticated/admin.ajustes'
+import { Route as AuthenticatedAdminPrendasIndexRouteImport } from './routes/_authenticated/admin.prendas.index'
+import { Route as AuthenticatedAdminPrendasIdRouteImport } from './routes/_authenticated/admin.prendas.$id'
+import { Route as ApiPublicImgSplatRouteImport } from './routes/api/public/img/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CatalogoRoute = CatalogoRouteImport.update({
@@ -29,44 +46,135 @@ const PagarRoute = PagarRouteImport.update({
   path: '/pagar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ProductHandleRoute = ProductHandleRouteImport.update({
   id: '/product/$handle',
   path: '/product/$handle',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminAjustesRoute =
+  AuthenticatedAdminAjustesRouteImport.update({
+    id: '/ajustes',
+    path: '/ajustes',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPrendasIndexRoute =
+  AuthenticatedAdminPrendasIndexRouteImport.update({
+    id: '/prendas/',
+    path: '/prendas/',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPrendasIdRoute =
+  AuthenticatedAdminPrendasIdRouteImport.update({
+    id: '/prendas/$id',
+    path: '/prendas/$id',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const ApiPublicImgSplatRoute = ApiPublicImgSplatRouteImport.update({
+  id: '/api/public/img/$',
+  path: '/api/public/img/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/catalogo': typeof CatalogoRoute
   '/pagar': typeof PagarRoute
+  '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/product/$handle': typeof ProductHandleRoute
+  '/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
+  '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/admin/prendas/$id': typeof AuthenticatedAdminPrendasIdRoute
+  '/api/public/img/$': typeof ApiPublicImgSplatRoute
+  '/admin/prendas/': typeof AuthenticatedAdminPrendasIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/catalogo': typeof CatalogoRoute
   '/pagar': typeof PagarRoute
   '/product/$handle': typeof ProductHandleRoute
+  '/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
+  '/admin': typeof AuthenticatedAdminIndexRoute
+  '/admin/prendas/$id': typeof AuthenticatedAdminPrendasIdRoute
+  '/api/public/img/$': typeof ApiPublicImgSplatRoute
+  '/admin/prendas': typeof AuthenticatedAdminPrendasIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
   '/catalogo': typeof CatalogoRoute
   '/pagar': typeof PagarRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/product/$handle': typeof ProductHandleRoute
+  '/_authenticated/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
+  '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/_authenticated/admin/prendas/$id': typeof AuthenticatedAdminPrendasIdRoute
+  '/api/public/img/$': typeof ApiPublicImgSplatRoute
+  '/_authenticated/admin/prendas/': typeof AuthenticatedAdminPrendasIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/catalogo' | '/pagar' | '/product/$handle'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/catalogo'
+    | '/pagar'
+    | '/admin'
+    | '/product/$handle'
+    | '/admin/ajustes'
+    | '/admin/'
+    | '/admin/prendas/$id'
+    | '/api/public/img/$'
+    | '/admin/prendas/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/catalogo' | '/pagar' | '/product/$handle'
-  id: '__root__' | '/' | '/catalogo' | '/pagar' | '/product/$handle'
+  to:
+    | '/'
+    | '/auth'
+    | '/catalogo'
+    | '/pagar'
+    | '/product/$handle'
+    | '/admin/ajustes'
+    | '/admin'
+    | '/admin/prendas/$id'
+    | '/api/public/img/$'
+    | '/admin/prendas'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/catalogo'
+    | '/pagar'
+    | '/_authenticated/admin'
+    | '/product/$handle'
+    | '/_authenticated/admin/ajustes'
+    | '/_authenticated/admin/'
+    | '/_authenticated/admin/prendas/$id'
+    | '/api/public/img/$'
+    | '/_authenticated/admin/prendas/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
   CatalogoRoute: typeof CatalogoRoute
   PagarRoute: typeof PagarRoute
   ProductHandleRoute: typeof ProductHandleRoute
+  ApiPublicImgSplatRoute: typeof ApiPublicImgSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -76,6 +184,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/catalogo': {
@@ -92,6 +214,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PagarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/product/$handle': {
       id: '/product/$handle'
       path: '/product/$handle'
@@ -99,14 +228,80 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductHandleRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin/': {
+      id: '/_authenticated/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/ajustes': {
+      id: '/_authenticated/admin/ajustes'
+      path: '/ajustes'
+      fullPath: '/admin/ajustes'
+      preLoaderRoute: typeof AuthenticatedAdminAjustesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/prendas/': {
+      id: '/_authenticated/admin/prendas/'
+      path: '/prendas'
+      fullPath: '/admin/prendas/'
+      preLoaderRoute: typeof AuthenticatedAdminPrendasIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/prendas/$id': {
+      id: '/_authenticated/admin/prendas/$id'
+      path: '/prendas/$id'
+      fullPath: '/admin/prendas/$id'
+      preLoaderRoute: typeof AuthenticatedAdminPrendasIdRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/api/public/img/$': {
+      id: '/api/public/img/$'
+      path: '/api/public/img/$'
+      fullPath: '/api/public/img/$'
+      preLoaderRoute: typeof ApiPublicImgSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminAjustesRoute: typeof AuthenticatedAdminAjustesRoute
+  AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+  AuthenticatedAdminPrendasIdRoute: typeof AuthenticatedAdminPrendasIdRoute
+  AuthenticatedAdminPrendasIndexRoute: typeof AuthenticatedAdminPrendasIndexRoute
+}
+
+const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminAjustesRoute: AuthenticatedAdminAjustesRoute,
+  AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+  AuthenticatedAdminPrendasIdRoute: AuthenticatedAdminPrendasIdRoute,
+  AuthenticatedAdminPrendasIndexRoute: AuthenticatedAdminPrendasIndexRoute,
+}
+
+const AuthenticatedAdminRouteWithChildren =
+  AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
   CatalogoRoute: CatalogoRoute,
   PagarRoute: PagarRoute,
   ProductHandleRoute: ProductHandleRoute,
+  ApiPublicImgSplatRoute: ApiPublicImgSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

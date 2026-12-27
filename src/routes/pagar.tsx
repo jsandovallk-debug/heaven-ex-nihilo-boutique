@@ -7,16 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSettings } from "@/hooks/useSettings";
 import { BRAND_NAME } from "@/lib/brand";
+import { formatBs, formatPrice, toBolivares } from "@/lib/format";
 import { submitOrder } from "@/lib/orders.functions";
-import {
-  MAX_PROOF_BYTES,
-  PAYMENT_METHODS,
-  PROOF_MIME_TYPES,
-  type PaymentMethodId,
-} from "@/lib/payment-methods";
-import { formatPrice } from "@/lib/shopify";
-import { useCartStore } from "@/stores/cartStore";
+import { MAX_PROOF_BYTES, PROOF_MIME_TYPES, type PaymentMethodId } from "@/lib/payment-methods";
+import { cartTotal, useCartStore } from "@/stores/cartStore";
 
 export const Route = createFileRoute("/pagar")({
   head: () => ({
@@ -42,7 +39,11 @@ function Pagar() {
   const items = useCartStore((state) => state.items);
   const clearCart = useCartStore((state) => state.clearCart);
   const submit = useServerFn(submitOrder);
-  const [method, setMethod] = useState<PaymentMethodId>("pago_movil");
+  const queryClient = useQueryClient();
+  const settings = useSettings();
+  const methods = settings.paymentMethods.filter((m) => m.enabled);
+  const [chosenMethod, setMethod] = useState<PaymentMethodId | null>(null);
+  const method = methods.find((m) => m.id === chosenMethod)?.id ?? methods[0]?.id;
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
 
@@ -52,9 +53,10 @@ function Pagar() {
       if (result.ok) {
         setConfirmation({
           orderId: result.orderId,
-          total: formatPrice({ amount: result.total.toFixed(2), currencyCode: result.currency }),
+          total: formatPrice(result.total, result.currency),
         });
         clearCart();
+        void queryClient.invalidateQueries({ queryKey: ["catalog"] });
         window.scrollTo({ top: 0 });
       } else {
         setFormError(result.error);
@@ -63,13 +65,14 @@ function Pagar() {
     onError: () => setFormError("No pudimos enviar tu pedido. Revisa los datos e intenta de nuevo."),
   });
 
-  const currencyCode = items[0]?.price.currencyCode;
-  const total = items.reduce((sum, i) => sum + Number.parseFloat(i.price.amount) * i.quantity, 0);
-  const selectedMethod = PAYMENT_METHODS.find((m) => m.id === method);
+  const total = cartTotal(items);
+  const totalText =
+    formatPrice(total) + (settings.bsRate ? ` (${formatBs(toBolivares(total, settings.bsRate))})` : "");
+  const selectedMethod = methods.find((m) => m.id === method);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (mutation.isPending) return;
+    if (mutation.isPending || !method) return;
     setFormError(null);
     const formData = new FormData(event.currentTarget);
     const proof = formData.get("proof");
@@ -165,11 +168,11 @@ function Pagar() {
               2 · Método de pago
             </legend>
             <RadioGroup
-              value={method}
+              value={method ?? ""}
               onValueChange={(value) => setMethod(value as PaymentMethodId)}
               className="grid gap-3 sm:grid-cols-3"
             >
-              {PAYMENT_METHODS.map((m) => (
+              {methods.map((m) => (
                 <Label
                   key={m.id}
                   htmlFor={`method-${m.id}`}
@@ -182,10 +185,15 @@ function Pagar() {
                 </Label>
               ))}
             </RadioGroup>
+            {methods.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                Por ahora no hay métodos de pago disponibles. Escríbenos para completar tu compra.
+              </p>
+            )}
             {selectedMethod && (
               <div className="mt-5 bg-secondary p-6">
                 <p className="text-sm">
-                  Envía <span className="font-medium">{currencyCode ? formatPrice({ amount: total.toFixed(2), currencyCode }) : total.toFixed(2)}</span>{" "}
+                  Envía <span className="font-medium">{totalText}</span>{" "}
                   por {selectedMethod.label} a:
                 </p>
                 <dl className="mt-4 space-y-2 text-sm">
@@ -222,7 +230,7 @@ function Pagar() {
 
           <button
             type="submit"
-            disabled={mutation.isPending}
+            disabled={mutation.isPending || !method}
             className="inline-flex h-13 w-full items-center justify-center bg-primary text-xs uppercase tracking-[0.25em] text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50 sm:max-w-sm"
           >
             {mutation.isPending ? <Loader2 className="size-4 animate-spin" /> : "Enviar pedido"}
@@ -232,34 +240,30 @@ function Pagar() {
         <aside className="lg:sticky lg:top-28 lg:self-start">
           <h2 className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Tu pedido</h2>
           <ul className="mt-5 space-y-5">
-            {items.map((item) => {
-              const image = item.product.node.images.edges[0]?.node;
-              return (
-                <li key={item.variantId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-4">
-                  <div className="h-20 w-16 shrink-0 overflow-hidden bg-secondary">
-                    {image && <img src={image.url} alt="" className="size-full object-cover" />}
-                  </div>
-                  <div className="min-w-0 text-sm">
-                    <p className="truncate font-medium">{item.product.node.title}</p>
-                    <p className="text-muted-foreground">
-                      {item.variantTitle !== "Default Title" ? `${item.variantTitle} · ` : ""}
-                      Cant. {item.quantity}
-                    </p>
-                  </div>
-                  <p className="shrink-0 text-sm">
-                    {formatPrice({
-                      amount: (Number.parseFloat(item.price.amount) * item.quantity).toFixed(2),
-                      currencyCode: item.price.currencyCode,
-                    })}
+            {items.map((item) => (
+              <li key={item.variantId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-4">
+                <div className="h-20 w-16 shrink-0 overflow-hidden bg-secondary">
+                  {item.image && <img src={item.image} alt="" className="size-full object-cover" />}
+                </div>
+                <div className="min-w-0 text-sm">
+                  <p className="truncate font-medium">{item.title}</p>
+                  <p className="text-muted-foreground">
+                    Talla {item.size} · Cant. {item.quantity}
                   </p>
-                </li>
-              );
-            })}
+                </div>
+                <p className="shrink-0 text-sm">{formatPrice(item.price * item.quantity)}</p>
+              </li>
+            ))}
           </ul>
           <div className="mt-6 flex items-center justify-between border-t pt-5">
             <span className="text-sm uppercase tracking-widest">Total</span>
-            <span className="text-lg">
-              {currencyCode ? formatPrice({ amount: total.toFixed(2), currencyCode }) : total.toFixed(2)}
+            <span className="text-right text-lg">
+              {formatPrice(total)}
+              {settings.bsRate && (
+                <span className="block text-sm text-muted-foreground">
+                  {formatBs(toBolivares(total, settings.bsRate))}
+                </span>
+              )}
             </span>
           </div>
         </aside>

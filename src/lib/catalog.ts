@@ -1,0 +1,96 @@
+import { BRAND_NAME, BRAND_TAGLINE } from "./brand";
+import { parsePaymentMethods, type PaymentMethod } from "./payment-methods";
+
+export interface ProductVariant {
+  id: string;
+  size: string;
+  stock: number;
+}
+
+export interface ProductImage {
+  path: string;
+  alt: string;
+}
+
+export interface Product {
+  id: string;
+  handle: string;
+  title: string;
+  description: string;
+  category: string;
+  price: number;
+  isPublished: boolean;
+  variants: ProductVariant[];
+  images: ProductImage[];
+}
+
+export interface StoreSettings {
+  brandName: string;
+  brandTagline: string;
+  homeEyebrow: string;
+  homeQuote: string;
+  bsRate: number | null;
+  paymentMethods: PaymentMethod[];
+}
+
+export const PRODUCT_SELECT =
+  "id, handle, title, description, category, price, is_published, position, created_at, product_variants(id, size, stock, position), product_images(id, path, alt, position)";
+
+export interface ProductRow {
+  id: string;
+  handle: string;
+  title: string;
+  description: string;
+  category: string;
+  price: number;
+  is_published: boolean;
+  product_variants: Array<{ id: string; size: string; stock: number; position: number }>;
+  product_images: Array<{ id: string; path: string; alt: string; position: number }>;
+}
+
+export function mapProduct(row: ProductRow): Product {
+  return {
+    id: row.id,
+    handle: row.handle,
+    title: row.title,
+    description: row.description,
+    category: row.category,
+    price: Number(row.price),
+    isPublished: row.is_published,
+    variants: [...row.product_variants]
+      .sort((a, b) => a.position - b.position)
+      .map((v) => ({ id: v.id, size: v.size, stock: v.stock })),
+    images: [...row.product_images]
+      .sort((a, b) => a.position - b.position)
+      .map((i) => ({ path: i.path, alt: i.alt })),
+  };
+}
+
+export interface SettingsRow {
+  brand_name: string;
+  brand_tagline: string;
+  home_eyebrow: string;
+  home_quote: string;
+  bs_rate: number | null;
+  payment_methods: unknown;
+}
+
+export function mapSettings(row: SettingsRow | null): StoreSettings {
+  return {
+    brandName: row?.brand_name || BRAND_NAME,
+    brandTagline: row?.brand_tagline ?? BRAND_TAGLINE,
+    homeEyebrow: row?.home_eyebrow ?? "",
+    homeQuote: row?.home_quote ?? "",
+    bsRate: row?.bs_rate != null ? Number(row.bs_rate) : null,
+    paymentMethods: parsePaymentMethods(row?.payment_methods ?? []),
+  };
+}
+
+/** Product photos live in a private bucket and are served through the site. */
+export function imageUrl(path: string): string {
+  return `/api/public/img/${path.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+export function totalStock(product: Product): number {
+  return product.variants.reduce((sum, v) => sum + v.stock, 0);
+}

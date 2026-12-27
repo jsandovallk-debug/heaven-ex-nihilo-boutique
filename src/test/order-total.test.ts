@@ -26,4 +26,15 @@ describe("order total", () => {
   it("rejects an empty order", () => {
     expect(() => buildOrder([], catalog)).toThrow();
   });
+
+  it("rejects more units than the store has in stock", () => {
+    const stocked: CatalogVariant[] = [{ ...catalog[0]!, stock: 2 }];
+    expect(() => buildOrder([{ variantId: "v1", quantity: 3 }], stocked)).toThrow();
+    expect(buildOrder([{ variantId: "v1", quantity: 2 }], stocked).total).toBe(190);
+  });
+
+  it("rejects a sold-out garment", () => {
+    const stocked: CatalogVariant[] = [{ ...catalog[0]!, stock: 0 }];
+    expect(() => buildOrder([{ variantId: "v1", quantity: 1 }], stocked)).toThrow();
+  });
 });

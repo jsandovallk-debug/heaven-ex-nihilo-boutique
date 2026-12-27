@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,22 +10,14 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { formatPrice } from "@/lib/shopify";
-import { useCartStore } from "@/stores/cartStore";
+import { formatPrice } from "@/lib/format";
+import { cartTotal, useCartStore } from "@/stores/cartStore";
 
 export function CartDrawer() {
   const [isOpen, setIsOpen] = useState(false);
-  const { items, isLoading, isSyncing, updateQuantity, removeItem, syncCart } = useCartStore();
+  const { items, updateQuantity, removeItem } = useCartStore();
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
-  const totalPrice = items.reduce(
-    (sum, item) => sum + Number.parseFloat(item.price.amount) * item.quantity,
-    0,
-  );
-  const currencyCode = items[0]?.price.currencyCode;
-
-  useEffect(() => {
-    if (isOpen) void syncCart();
-  }, [isOpen, syncCart]);
+  const totalPrice = cartTotal(items);
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -63,78 +55,58 @@ export function CartDrawer() {
           ) : (
             <>
               <ul className="min-h-0 flex-1 space-y-6 overflow-y-auto pr-1">
-                {items.map((item) => {
-                  const image = item.product.node.images.edges[0]?.node;
-                  return (
-                    <li key={item.variantId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-4">
-                      <div className="h-24 w-20 shrink-0 overflow-hidden bg-secondary">
-                        {image && (
-                          <img
-                            src={image.url}
-                            alt={image.altText ?? item.product.node.title}
-                            className="size-full object-cover"
-                          />
-                        )}
+                {items.map((item) => (
+                  <li key={item.variantId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-4">
+                    <div className="h-24 w-20 shrink-0 overflow-hidden bg-secondary">
+                      {item.image && <img src={item.image} alt={item.title} className="size-full object-cover" />}
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="truncate text-sm font-medium">{item.title}</h4>
+                      <p className="text-xs text-muted-foreground">Talla {item.size}</p>
+                      <p className="mt-1 text-sm">{formatPrice(item.price)}</p>
+                      <div className="mt-2 flex items-center gap-1">
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="size-7 rounded-none"
+                          aria-label="Quitar uno"
+                          onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
+                        >
+                          <Minus className="size-3" />
+                        </Button>
+                        <span className="w-8 text-center text-sm">{item.quantity}</span>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="size-7 rounded-none"
+                          aria-label="Agregar uno"
+                          disabled={item.quantity >= item.maxQuantity}
+                          onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
+                        >
+                          <Plus className="size-3" />
+                        </Button>
                       </div>
-                      <div className="min-w-0">
-                        <h4 className="truncate text-sm font-medium">{item.product.node.title}</h4>
-                        {item.variantTitle !== "Default Title" && (
-                          <p className="text-xs text-muted-foreground">
-                            {item.selectedOptions.map((o) => o.value).join(" · ")}
-                          </p>
-                        )}
-                        <p className="mt-1 text-sm">{formatPrice(item.price)}</p>
-                        <div className="mt-2 flex items-center gap-1">
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="size-7 rounded-none"
-                            aria-label="Quitar uno"
-                            disabled={isLoading}
-                            onClick={() => void updateQuantity(item.variantId, item.quantity - 1)}
-                          >
-                            <Minus className="size-3" />
-                          </Button>
-                          <span className="w-8 text-center text-sm">{item.quantity}</span>
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="size-7 rounded-none"
-                            aria-label="Agregar uno"
-                            disabled={isLoading}
-                            onClick={() => void updateQuantity(item.variantId, item.quantity + 1)}
-                          >
-                            <Plus className="size-3" />
-                          </Button>
-                        </div>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-7 shrink-0"
-                        aria-label={`Eliminar ${item.product.node.title}`}
-                        disabled={isLoading}
-                        onClick={() => void removeItem(item.variantId)}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
-                    </li>
-                  );
-                })}
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 shrink-0"
+                      aria-label={`Eliminar ${item.title}`}
+                      onClick={() => removeItem(item.variantId)}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </li>
+                ))}
               </ul>
               <div className="shrink-0 space-y-4 border-t pt-4">
                 <div className="flex items-center justify-between">
                   <span className="text-sm uppercase tracking-widest">Total</span>
-                  <span className="text-lg">
-                    {currencyCode
-                      ? formatPrice({ amount: totalPrice.toFixed(2), currencyCode })
-                      : totalPrice.toFixed(2)}
-                  </span>
+                  <span className="text-lg">{formatPrice(totalPrice)}</span>
                 </div>
                 <Button
                   asChild
                   className="h-12 w-full rounded-none text-xs uppercase tracking-[0.2em]"
-                  disabled={items.length === 0 || isLoading || isSyncing}
                 >
                   <Link to="/pagar" onClick={() => setIsOpen(false)}>
                     Finalizar compra

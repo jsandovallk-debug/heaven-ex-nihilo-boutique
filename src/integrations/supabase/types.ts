@@ -14,6 +14,22 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_emails: {
+        Row: {
+          created_at: string
+          email: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           created_at: string
@@ -63,15 +79,181 @@ export type Database = {
         }
         Relationships: []
       }
+      product_images: {
+        Row: {
+          alt: string
+          id: string
+          path: string
+          position: number
+          product_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alt?: string
+          id?: string
+          path: string
+          position?: number
+          product_id: string
+        }
+        Update: {
+          alt?: string
+          id?: string
+          path?: string
+          position?: number
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_images_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_variants: {
+        Row: {
+          id: string
+          position: number
+          product_id: string
+          size: string
+          stock: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          position?: number
+          product_id: string
+          size: string
+          stock?: number
+        }
+        Update: {
+          id?: string
+          position?: number
+          product_id?: string
+          size?: string
+          stock?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          handle: string
+          id: string
+          is_published: boolean
+          position: number
+          price: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string
+          handle: string
+          id?: string
+          is_published?: boolean
+          position?: number
+          price?: number
+          title: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          handle?: string
+          id?: string
+          is_published?: boolean
+          position?: number
+          price?: number
+          title?: string
+        }
+        Relationships: []
+      }
+      store_settings: {
+        Row: {
+          brand_name: string
+          brand_tagline: string
+          bs_rate: number | null
+          home_eyebrow: string
+          home_quote: string
+          id: boolean
+          payment_methods: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          brand_name: string
+          brand_tagline?: string
+          bs_rate?: number | null
+          home_eyebrow?: string
+          home_quote?: string
+          id?: boolean
+          payment_methods?: NonNullable<Json>
+        }
+        Update: {
+          brand_name?: string
+          brand_tagline?: string
+          bs_rate?: number | null
+          home_eyebrow?: string
+          home_quote?: string
+          id?: boolean
+          payment_methods?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      place_order: { Args: { p_order: Json }; Returns: undefined }
+      remove_admin: { Args: { p_email: string }; Returns: undefined }
+      set_order_status: {
+        Args: { p_order_id: string; p_status: string }
+        Returns: undefined
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -198,6 +380,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin"],
+    },
   },
 } as const
