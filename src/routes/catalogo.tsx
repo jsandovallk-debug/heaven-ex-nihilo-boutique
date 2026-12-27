@@ -1,0 +1,45 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { ProductGrid } from "@/components/ProductCard";
+import { BRAND_NAME } from "@/lib/brand";
+import { productsQueryOptions } from "@/lib/shopify";
+
+export const Route = createFileRoute("/catalogo")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(productsQueryOptions),
+  head: () => ({
+    meta: [
+      { title: `Catálogo — ${BRAND_NAME}` },
+      { name: "description", content: `Explora todas las prendas de ${BRAND_NAME} y compra en línea.` },
+      { property: "og:title", content: `Catálogo — ${BRAND_NAME}` },
+      { property: "og:description", content: `Explora todas las prendas de ${BRAND_NAME} y compra en línea.` },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Catalogo,
+  errorComponent: () => (
+    <p className="py-32 text-center text-sm text-muted-foreground">
+      No pudimos cargar el catálogo. Intenta de nuevo en un momento.
+    </p>
+  ),
+  notFoundComponent: () => (
+    <p className="py-32 text-center text-sm text-muted-foreground">Página no encontrada.</p>
+  ),
+});
+
+function Catalogo() {
+  const { data: products } = useSuspenseQuery(productsQueryOptions);
+
+  return (
+    <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-24">
+      <header className="mb-14 max-w-xl">
+        <p className="text-xs uppercase tracking-[0.35em] text-muted-foreground">Colección</p>
+        <h1 className="mt-4 font-display text-5xl sm:text-6xl">Catálogo</h1>
+        <p className="mt-4 text-sm text-muted-foreground">
+          {products.length} {products.length === 1 ? "prenda" : "prendas"}
+        </p>
+      </header>
+      <ProductGrid products={products} />
+    </section>
+  );
+}

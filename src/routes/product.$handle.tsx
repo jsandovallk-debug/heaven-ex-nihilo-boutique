@@ -1,0 +1,177 @@
+import { useState } from "react";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { BRAND_NAME } from "@/lib/brand";
+import { formatPrice, productQueryOptions } from "@/lib/shopify";
+import { useCartStore } from "@/stores/cartStore";
+
+export const Route = createFileRoute("/product/$handle")({
+  loader: async ({ context, params }) => {
+    const product = await context.queryClient.ensureQueryData(productQueryOptions(params.handle));
+    if (!product) throw notFound();
+    return {
+      title: product.node.title,
+      description: product.node.description,
+      image: product.node.images.edges[0]?.node.url ?? null,
+    };
+  },
+  head: ({ loaderData }) => {
+    if (!loaderData) {
+      return { meta: [{ title: `Producto — ${BRAND_NAME}` }, { name: "robots", content: "noindex" }] };
+    }
+    const title = `${loaderData.title} — ${BRAND_NAME}`;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: loaderData.description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: loaderData.description },
+        { property: "og:type", content: "product" },
+        { name: "twitter:card", content: "summary_large_image" },
+        ...(loaderData.image
+          ? [
+              { property: "og:image", content: loaderData.image },
+              { name: "twitter:image", content: loaderData.image },
+            ]
+          : []),
+      ],
+    };
+  },
+  component: ProductPage,
+  errorComponent: () => (
+    <p className="py-32 text-center text-sm text-muted-foreground">
+      No pudimos cargar este producto. Intenta de nuevo en un momento.
+    </p>
+  ),
+  notFoundComponent: () => (
+    <div className="py-32 text-center">
+      <p className="text-sm text-muted-foreground">No encontramos este producto.</p>
+      <Link to="/catalogo" className="mt-6 inline-block border-b border-foreground pb-1 text-xs uppercase tracking-[0.2em]">
+        Volver al catálogo
+      </Link>
+    </div>
+  ),
+});
+
+function ProductPage() {
+  const { handle } = Route.useParams();
+  const { data: product } = useSuspenseQuery(productQueryOptions(handle));
+  const addItem = useCartStore((state) => state.addItem);
+  const isLoading = useCartStore((state) => state.isLoading);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [imageIndex, setImageIndex] = useState(0);
+
+  if (!product) return null;
+  const { node } = product;
+  const variants = node.variants.edges.map((e) => e.node);
+  const hasChoices = variants.length > 1;
+  const selected = hasChoices ? variants.find((v) => v.id === selectedId) : variants[0];
+  const images = node.images.edges.map((e) => e.node);
+  const mainImage = images[imageIndex] ?? images[0];
+  const optionName = node.options[0]?.name ?? "Opción";
+
+  const handleAdd = async () => {
+    if (!selected) return;
+    await addItem({
+      product,
+      variantId: selected.id,
+      variantTitle: selected.title,
+      price: selected.price,
+      quantity: 1,
+      selectedOptions: selected.selectedOptions,
+    });
+    toast.success(`${node.title} agregado al carrito`);
+  };
+
+  return (
+    <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-16">
+      <Link to="/catalogo" className="text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground">
+        ← Catálogo
+      </Link>
+      <div className="mt-8 grid gap-10 md:grid-cols-2 md:gap-16">
+        <div>
+          <div className="aspect-[4/5] overflow-hidden bg-secondary">
+            {mainImage && (
+              <img
+                src={mainImage.url}
+                alt={mainImage.altText ?? node.title}
+                fetchPriority="high"
+                width={1152}
+                height={1440}
+                className="size-full object-cover"
+              />
+            )}
+          </div>
+          {images.length > 1 && (
+            <div className="mt-3 flex gap-3">
+              {images.map((img, i) => (
+                <button
+                  key={img.url}
+                  type="button"
+                  aria-label={`Ver imagen ${i + 1}`}
+                  onClick={() => setImageIndex(i)}
+                  className={`h-20 w-16 overflow-hidden border ${i === imageIndex ? "border-foreground" : "border-transparent"}`}
+                >
+                  <img src={img.url} alt="" loading="lazy" className="size-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="md:sticky md:top-28 md:self-start">
+          <h1 className="font-display text-4xl sm:text-5xl">{node.title}</h1>
+          <p className="mt-4 text-lg">
+            {formatPrice(selected?.price ?? node.priceRange.minVariantPrice)}
+          </p>
+          <p className="mt-6 max-w-md text-sm leading-relaxed text-muted-foreground">
+            {node.description}
+          </p>
+
+          {hasChoices && (
+            <div className="mt-10">
+              <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{optionName}</p>
+              <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={optionName}>
+                {variants.map((variant) => (
+                  <button
+                    key={variant.id}
+                    type="button"
+                    aria-pressed={variant.id === selectedId}
+                    disabled={!variant.availableForSale}
+                    onClick={() => setSelectedId(variant.id)}
+                    className={`h-11 min-w-11 border px-4 text-sm transition-colors disabled:opacity-40 ${
+                      variant.id === selectedId
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border hover:border-foreground"
+                    }`}
+                  >
+                    {variant.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => void handleAdd()}
+            disabled={isLoading || !selected || !selected.availableForSale}
+            className="mt-10 inline-flex h-13 w-full items-center justify-center bg-primary text-xs uppercase tracking-[0.25em] text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50 sm:max-w-sm"
+          >
+            {isLoading ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : !selected ? (
+              "Elige una talla"
+            ) : selected.availableForSale ? (
+              "Agregar al carrito"
+            ) : (
+              "Agotado"
+            )}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}

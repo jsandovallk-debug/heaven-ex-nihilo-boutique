@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Store
+- Products, cart and checkout come from Shopify's Storefront API through `src/lib/shopify.ts` and the zustand cart in `src/stores/cartStore.ts`; never add mock products or hand-built checkout links (why: checkout only works through carts created by the API).
+- The brand name and tagline live only in `src/lib/brand.ts` (why: one place to rename).
