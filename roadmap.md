@@ -10,3 +10,10 @@
 - [x] Añadir navegación y secciones Cómo pedir y Envíos, con textos editables.
 - [x] Verificar navegación, compra rápida y vistas escritorio/teléfono.
 - [ ] Condiciones reales de envío — ZOOM confirmado; en espera de destinos, costos y tiempos del usuario.
+
+- [x] Crear cuentas de clientes, recuperación y registro obligatorio al pagar.
+- [x] Añadir Mi cuenta, datos guardados, oficina ZOOM y pedidos privados.
+- [x] Añadir guía administrativa, comprobantes y WhatsApp por pedido.
+- [x] Verificar privacidad, reglas, navegación y recorrido de cliente.
+
+- [ ] Confirmar recepción de correos de alta y recuperación en un buzón real — requiere que el usuario pruebe su correo.

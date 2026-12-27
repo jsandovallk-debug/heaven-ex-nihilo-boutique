@@ -36,3 +36,5 @@ use the editor.
 - The admin panel lives under `src/routes/_authenticated/admin*` and talks to the database with the browser client; access is enforced by RLS with `has_role(..., 'admin')`, and admins are granted by email through `admin_emails` + `claim_admin()` (why: RLS is the security boundary, the route guard only picks the UI).
 - Product photos are in the private `product-images` bucket and served by `/api/public/img/$` (why: the workspace blocks public buckets).
 - `src/lib/brand.ts` holds only fallback brand texts; live values come from `store_settings`.
+
+- Customer pages and checkout live under `_authenticated`; customer server functions enforce the verified user and RLS, and proof replacement is atomic and pending-only. Order ownership is never inferred from a supplied email (why: customers must only access their own purchases).

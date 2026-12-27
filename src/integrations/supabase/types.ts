@@ -38,13 +38,20 @@ export type Database = {
           customer_name: string
           customer_phone: string
           id: string
+          identity_document: string
           items: NonNullable<Json>
           payment_method: string
           payment_reference: string
           proof_path: string
           shipping_address: string
+          shipping_city: string
+          shipping_state: string
           status: string
+          status_history: NonNullable<Json>
           total_amount: number
+          tracking_number: string
+          user_id: string | null
+          zoom_office: string
         }
         ComputedFields: never
         Insert: {
@@ -54,13 +61,20 @@ export type Database = {
           customer_name: string
           customer_phone: string
           id?: string
+          identity_document?: string
           items: NonNullable<Json>
           payment_method: string
           payment_reference: string
           proof_path: string
           shipping_address: string
+          shipping_city?: string
+          shipping_state?: string
           status?: string
+          status_history?: NonNullable<Json>
           total_amount: number
+          tracking_number?: string
+          user_id?: string | null
+          zoom_office?: string
         }
         Update: {
           created_at?: string
@@ -69,15 +83,30 @@ export type Database = {
           customer_name?: string
           customer_phone?: string
           id?: string
+          identity_document?: string
           items?: NonNullable<Json>
           payment_method?: string
           payment_reference?: string
           proof_path?: string
           shipping_address?: string
+          shipping_city?: string
+          shipping_state?: string
           status?: string
+          status_history?: NonNullable<Json>
           total_amount?: number
+          tracking_number?: string
+          user_id?: string | null
+          zoom_office?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       product_images: {
         Row: {
@@ -182,6 +211,43 @@ export type Database = {
         }
         Relationships: []
       }
+      profiles: {
+        Row: {
+          full_name: string
+          id: string
+          identity_document: string
+          phone: string
+          shipping_address: string
+          shipping_city: string
+          shipping_state: string
+          updated_at: string
+          zoom_office: string
+        }
+        ComputedFields: never
+        Insert: {
+          full_name?: string
+          id: string
+          identity_document?: string
+          phone?: string
+          shipping_address?: string
+          shipping_city?: string
+          shipping_state?: string
+          updated_at?: string
+          zoom_office?: string
+        }
+        Update: {
+          full_name?: string
+          id?: string
+          identity_document?: string
+          phone?: string
+          shipping_address?: string
+          shipping_city?: string
+          shipping_state?: string
+          updated_at?: string
+          zoom_office?: string
+        }
+        Relationships: []
+      }
       store_settings: {
         Row: {
           brand_name: string
@@ -256,8 +322,21 @@ export type Database = {
       }
       place_order: { Args: { p_order: Json }; Returns: undefined }
       remove_admin: { Args: { p_email: string }; Returns: undefined }
+      replace_order_proof: {
+        Args: {
+          p_order_id: string
+          p_path: string
+          p_reference: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       set_order_status: {
         Args: { p_order_id: string; p_status: string }
+        Returns: undefined
+      }
+      set_order_tracking: {
+        Args: { p_order_id: string; p_tracking: string }
         Returns: undefined
       }
     }

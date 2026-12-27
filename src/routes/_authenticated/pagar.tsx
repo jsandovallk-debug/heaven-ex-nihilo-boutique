@@ -1,5 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { CustomerFields } from "@/components/CustomerFields";
+import { customerProfileOptions } from "@/lib/customer-queries";
+import { saveCustomerProfile } from "@/lib/customer.functions";
+import { profileSchema } from "@/lib/customer";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2 } from "lucide-react";
@@ -15,13 +20,27 @@ import { submitOrder } from "@/lib/orders.functions";
 import { MAX_PROOF_BYTES, PROOF_MIME_TYPES, type PaymentMethodId } from "@/lib/payment-methods";
 import { cartTotal, useCartStore } from "@/stores/cartStore";
 
-export const Route = createFileRoute("/pagar")({
+export const Route = createFileRoute("/_authenticated/pagar")({
+  loader: ({ context }) =>
+    context.queryClient.ensureQueryData(customerProfileOptions(context.user.id)),
+  errorComponent: () => (
+    <p role="alert" className="p-10">
+      No pudimos cargar el pago. Recarga la página para intentar de nuevo.
+    </p>
+  ),
+  notFoundComponent: () => <p className="p-10">Página no encontrada.</p>,
   head: () => ({
     meta: [
       { title: `Pagar — ${BRAND_NAME}` },
-      { name: "description", content: `Completa tu pedido en ${BRAND_NAME} con Pago Móvil, Zelle o transferencia.` },
+      {
+        name: "description",
+        content: `Completa tu pedido en ${BRAND_NAME} con Pago Móvil, Zelle o transferencia.`,
+      },
       { property: "og:title", content: `Pagar — ${BRAND_NAME}` },
-      { property: "og:description", content: "Completa tu pedido con Pago Móvil, Zelle o transferencia." },
+      {
+        property: "og:description",
+        content: "Completa tu pedido con Pago Móvil, Zelle o transferencia.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -36,6 +55,9 @@ interface Confirmation {
 }
 
 function Pagar() {
+  const { user } = Route.useRouteContext();
+  const { data: profile } = useSuspenseQuery(customerProfileOptions(user.id));
+  const saveProfile = useServerFn(saveCustomerProfile);
   const items = useCartStore((state) => state.items);
   const clearCart = useCartStore((state) => state.clearCart);
   const submit = useServerFn(submitOrder);
@@ -48,7 +70,11 @@ function Pagar() {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
 
   const mutation = useMutation({
-    mutationFn: (formData: FormData) => submit({ data: formData }),
+    mutationFn: async (formData: FormData) => {
+      if (formData.get("save_profile") === "on")
+        await saveProfile({ data: profileSchema.parse(Object.fromEntries(formData)) });
+      return submit({ data: formData });
+    },
     onSuccess: (result) => {
       if (result.ok) {
         setConfirmation({
@@ -57,17 +83,20 @@ function Pagar() {
         });
         clearCart();
         void queryClient.invalidateQueries({ queryKey: ["catalog"] });
+        void queryClient.invalidateQueries({ queryKey: ["customer", user.id] });
         window.scrollTo({ top: 0 });
       } else {
         setFormError(result.error);
       }
     },
-    onError: () => setFormError("No pudimos enviar tu pedido. Revisa los datos e intenta de nuevo."),
+    onError: () =>
+      setFormError("No pudimos enviar tu pedido. Revisa los datos e intenta de nuevo."),
   });
 
   const total = cartTotal(items);
   const totalText =
-    formatPrice(total) + (settings.bsRate ? ` (${formatBs(toBolivares(total, settings.bsRate))})` : "");
+    formatPrice(total) +
+    (settings.bsRate ? ` (${formatBs(toBolivares(total, settings.bsRate))})` : "");
   const selectedMethod = methods.find((m) => m.id === method);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -84,6 +113,9 @@ function Pagar() {
       setFormError("El comprobante supera los 5 MB.");
       return;
     }
+    formData.set("name", String(formData.get("full_name")));
+    formData.set("address", String(formData.get("shipping_address")));
+    formData.set("email", user.email);
     formData.set("method", method);
     formData.set(
       "items",
@@ -104,6 +136,12 @@ function Pagar() {
           Número de pedido: <span className="text-foreground">{confirmation.orderId}</span>
         </p>
         <Link
+          to="/mi-cuenta"
+          className="mt-6 inline-flex rounded-full border border-foreground px-6 py-3 text-sm font-semibold"
+        >
+          Ver mis pedidos
+        </Link>
+        <Link
           to="/catalogo"
           className="mt-10 inline-flex h-12 items-center justify-center bg-primary px-9 text-xs uppercase tracking-[0.25em] text-primary-foreground hover:bg-primary/85"
         >
@@ -117,7 +155,9 @@ function Pagar() {
     return (
       <section className="mx-auto max-w-xl px-5 py-24 text-center sm:px-8">
         <h1 className="font-display text-5xl">Tu carrito está vacío</h1>
-        <p className="mt-5 text-sm text-muted-foreground">Agrega prendas para continuar con el pago.</p>
+        <p className="mt-5 text-sm text-muted-foreground">
+          Agrega prendas para continuar con el pago.
+        </p>
         <Link
           to="/catalogo"
           className="mt-10 inline-flex h-12 items-center justify-center bg-primary px-9 text-xs uppercase tracking-[0.25em] text-primary-foreground hover:bg-primary/85"
@@ -137,24 +177,12 @@ function Pagar() {
             <legend className="mb-5 text-xs uppercase tracking-[0.25em] text-muted-foreground">
               1 · Tus datos
             </legend>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="name">Nombre y apellido</Label>
-                <Input id="name" name="name" required minLength={2} maxLength={120} autoComplete="name" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="phone">Teléfono</Label>
-                <Input id="phone" name="phone" type="tel" required minLength={7} maxLength={30} autoComplete="tel" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Correo</Label>
-              <Input id="email" name="email" type="email" required maxLength={200} autoComplete="email" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="address">Dirección de entrega</Label>
-              <Textarea id="address" name="address" required minLength={5} maxLength={500} rows={3} />
-            </div>
+            <CustomerFields profile={profile} />
+            <p className="text-sm text-muted-foreground">Correo de tu cuenta: {user.email}</p>
+            <label className="flex items-center gap-3 text-sm">
+              <input type="checkbox" name="save_profile" defaultChecked /> Guardar estos datos para
+              próximas compras
+            </label>
             <div className="hidden" aria-hidden="true">
               <label>
                 No llenar
@@ -177,7 +205,9 @@ function Pagar() {
                   key={m.id}
                   htmlFor={`method-${m.id}`}
                   className={`flex cursor-pointer items-center gap-3 border px-4 py-4 text-sm font-normal transition-colors ${
-                    method === m.id ? "border-foreground" : "border-border hover:border-foreground/50"
+                    method === m.id
+                      ? "border-foreground"
+                      : "border-border hover:border-foreground/50"
                   }`}
                 >
                   <RadioGroupItem id={`method-${m.id}`} value={m.id} />
@@ -193,8 +223,8 @@ function Pagar() {
             {selectedMethod && (
               <div className="mt-5 bg-secondary p-6">
                 <p className="text-sm">
-                  Envía <span className="font-medium">{totalText}</span>{" "}
-                  por {selectedMethod.label} a:
+                  Envía <span className="font-medium">{totalText}</span> por {selectedMethod.label}{" "}
+                  a:
                 </p>
                 <dl className="mt-4 space-y-2 text-sm">
                   {selectedMethod.details.map((d) => (
@@ -218,7 +248,13 @@ function Pagar() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="proof">Captura o PDF del pago (máx. 5 MB)</Label>
-              <Input id="proof" name="proof" type="file" required accept={PROOF_MIME_TYPES.join(",")} />
+              <Input
+                id="proof"
+                name="proof"
+                type="file"
+                required
+                accept={PROOF_MIME_TYPES.join(",")}
+              />
             </div>
           </fieldset>
 

@@ -2,10 +2,22 @@ import { notifyOwner } from "@lovable.dev/email-js";
 import type { Json } from "@/integrations/supabase/types";
 import { mapSettings } from "./catalog";
 import { CURRENCY, formatBs, toBolivares } from "./format";
-import { buildOrder, type CatalogVariant, type OrderSummary, type RequestedLine } from "./order-total";
+import {
+  buildOrder,
+  type CatalogVariant,
+  type OrderSummary,
+  type RequestedLine,
+} from "./order-total";
 import { paymentMethodLabel, type PaymentMethodId } from "./payment-methods";
 
 export interface NewOrderInput {
+  userId: string;
+  full_name: string;
+  identity_document: string;
+  shipping_address: string;
+  shipping_state: string;
+  shipping_city: string;
+  zoom_office: string;
   name: string;
   phone: string;
   email: string;
@@ -18,8 +30,7 @@ export interface NewOrderInput {
 }
 
 export type NewOrderResult =
-  | { ok: true; orderId: string; total: number; currency: string }
-  | { ok: false; error: string };
+  { ok: true; orderId: string; total: number; currency: string } | { ok: false; error: string };
 
 export async function createOrder(input: NewOrderInput): Promise<NewOrderResult> {
   const id = crypto.randomUUID();
@@ -67,7 +78,11 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
   }
 
   const extension = input.proof.name.includes(".") ? input.proof.name.split(".").pop() : undefined;
-  const safeExtension = (extension ?? "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "bin";
+  const safeExtension =
+    (extension ?? "bin")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "")
+      .slice(0, 5) || "bin";
   const proofPath = `${id}/comprobante.${safeExtension}`;
 
   const upload = await supabaseAdmin.storage
@@ -82,6 +97,11 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
   const placed = await supabaseAdmin.rpc("place_order", {
     p_order: {
       id,
+      user_id: input.userId,
+      identity_document: input.identity_document,
+      shipping_state: input.shipping_state,
+      shipping_city: input.shipping_city,
+      zoom_office: input.zoom_office,
       customer_name: input.name,
       customer_phone: input.phone,
       customer_email: input.email,
@@ -103,37 +123,46 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
     return { ok: false, error: "No pudimos registrar tu pedido. Intenta de nuevo." };
   }
 
-  const signed = await supabaseAdmin.storage.from("payment-proofs").createSignedUrl(proofPath, 60 * 60 * 24 * 7);
+  const signed = await supabaseAdmin.storage
+    .from("payment-proofs")
+    .createSignedUrl(proofPath, 60 * 60 * 24 * 7);
   const itemsText = order.lines
-    .map((l) => `- ${l.quantity} × ${l.title} (${l.variantTitle}) — ${l.unitPrice.toFixed(2)} ${order.currency}`)
+    .map(
+      (l) =>
+        `- ${l.quantity} × ${l.title} (${l.variantTitle}) — ${l.unitPrice.toFixed(2)} ${order.currency}`,
+    )
     .join("\n");
   const totalText =
     `${order.total.toFixed(2)} ${order.currency}` +
     (settings.bsRate ? ` (${formatBs(toBolivares(order.total, settings.bsRate))})` : "");
-  await notifyOwner(
-    {
-      subject: "Nuevo pedido con pago local",
-      text: [
-        `Pedido: ${id}`,
-        `Total: ${totalText}`,
-        `Método: ${paymentMethodLabel(input.method)}`,
-        `Referencia: ${input.reference}`,
-        "",
-        itemsText,
-        "",
-        `Cliente: ${input.name}`,
-        `Teléfono: ${input.phone}`,
-        `Correo: ${input.email}`,
-        `Dirección: ${input.address}`,
-        "",
-        signed.data?.signedUrl
-          ? `Comprobante (enlace válido por 7 días): ${signed.data.signedUrl}`
-          : "El comprobante está en el panel de administración.",
-      ].join("\n"),
-      replyTo: input.email,
-    },
-    { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `order-${id}` },
-  );
+  try {
+    await notifyOwner(
+      {
+        subject: "Nuevo pedido con pago local",
+        text: [
+          `Pedido: ${id}`,
+          `Total: ${totalText}`,
+          `Método: ${paymentMethodLabel(input.method)}`,
+          `Referencia: ${input.reference}`,
+          "",
+          itemsText,
+          "",
+          `Cliente: ${input.name}`,
+          `Teléfono: ${input.phone}`,
+          `Correo: ${input.email}`,
+          `Dirección: ${input.address}`,
+          "",
+          signed.data?.signedUrl
+            ? `Comprobante (enlace válido por 7 días): ${signed.data.signedUrl}`
+            : "El comprobante está en el panel de administración.",
+        ].join("\n"),
+        replyTo: input.email,
+      },
+      { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `order-${id}` },
+    );
+  } catch {
+    console.error("Order saved but owner notification failed");
+  }
 
   return { ok: true, orderId: id, total: order.total, currency: order.currency };
 }

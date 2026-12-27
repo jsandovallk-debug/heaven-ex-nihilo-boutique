@@ -1,71 +1,215 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
-import { BRAND_NAME } from "@/lib/brand";
-
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { authDestination, customerHead } from "@/lib/customer";
 export const Route = createFileRoute("/auth")({
   ssr: false,
-  beforeLoad: async () => {
-    const { data } = await supabase.auth.getSession();
-    if (data.session) throw redirect({ to: "/admin" });
+  validateSearch: (s: Record<string, unknown>): { redirect?: string } =>
+    typeof s["redirect"] === "string" ? { redirect: authDestination(s["redirect"]) } : {},
+  beforeLoad: async ({ search }) => {
+    const { data } = await supabase.auth.getUser();
+    if (data.user) {
+      if (search.redirect) throw redirect({ to: authDestination(search.redirect) });
+      const admin = await supabase.rpc("claim_admin");
+      throw redirect({ to: admin.data ? "/admin" : "/mi-cuenta" });
+    }
   },
-  head: () => ({
-    meta: [
-      { title: `Entrar — ${BRAND_NAME}` },
-      { name: "description", content: "Acceso al panel de administración de la tienda." },
-      { property: "og:title", content: `Entrar — ${BRAND_NAME}` },
-      { property: "og:description", content: "Acceso al panel de administración de la tienda." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: () =>
+    customerHead("Entrar", "Crea tu cuenta o inicia sesión para comprar y consultar tus pedidos."),
   component: AuthPage,
 });
-
 function AuthPage() {
-  const [pending, setPending] = useState<"google" | "lovable" | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const signIn = async (provider: "google" | "lovable") => {
-    setError(null);
-    setPending(provider);
-    const result = await lovable.auth.signInWithOAuth(provider, {
-      redirect_uri: `${window.location.origin}/auth`,
-    });
-    if (result.error) {
-      setError("No pudimos iniciar sesión. Intenta de nuevo.");
-      setPending(null);
+  const { redirect: target } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const [mode, setMode] = useState<"login" | "signup" | "reset">("login");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setPending(true);
+    setError("");
+    setMessage("");
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email"));
+    const password = String(form.get("password") ?? "");
+    try {
+      if (mode === "reset") {
+        const result = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (result.error) throw result.error;
+        setMessage(
+          "Si el correo tiene una cuenta, recibirás un enlace para restablecer la contraseña.",
+        );
+      } else if (mode === "signup") {
+        const result = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: `${window.location.origin}/auth?redirect=${encodeURIComponent(authDestination(target))}`,
+          },
+        });
+        if (result.error) throw result.error;
+        if (!result.data.session)
+          setMessage(
+            "Revisa tu correo y confirma tu cuenta. Después podrás iniciar sesión y continuar con tu compra.",
+          );
+        else await navigate({ to: authDestination(target), replace: true });
+      } else {
+        const result = await supabase.auth.signInWithPassword({ email, password });
+        if (result.error) throw result.error;
+        if (target) await navigate({ to: authDestination(target), replace: true });
+        else {
+          const admin = await supabase.rpc("claim_admin");
+          await navigate({ to: admin.data ? "/admin" : "/mi-cuenta", replace: true });
+        }
+      }
+    } catch {
+      setError(
+        mode === "login"
+          ? "No pudimos entrar. Revisa el correo, la contraseña y que hayas confirmado tu cuenta."
+          : "No pudimos completar la solicitud. Revisa los datos e intenta de nuevo.",
+      );
+    } finally {
+      setPending(false);
     }
   };
-
-  const buttonClass =
-    "inline-flex h-12 w-full items-center justify-center gap-2 border border-foreground text-xs uppercase tracking-[0.2em] transition-colors hover:bg-foreground hover:text-background disabled:opacity-50";
-
+  const oauth = async (provider: "google" | "lovable") => {
+    setPending(true);
+    setError("");
+    try {
+      const result = await lovable.auth.signInWithOAuth(provider, {
+        redirect_uri: `${window.location.origin}/auth${target ? `?redirect=${encodeURIComponent(authDestination(target))}` : ""}`,
+      });
+      if (result.error) throw result.error;
+      const session = await supabase.auth.getSession();
+      if (session.data.session) {
+        if (target) await navigate({ to: authDestination(target), replace: true });
+        else {
+          const admin = await supabase.rpc("claim_admin");
+          await navigate({ to: admin.data ? "/admin" : "/mi-cuenta", replace: true });
+        }
+      }
+    } catch {
+      setError("No pudimos iniciar sesión. Intenta de nuevo.");
+    } finally {
+      setPending(false);
+    }
+  };
+  const button =
+    "w-full rounded-full border border-foreground px-5 py-3 text-sm font-semibold disabled:opacity-50";
   return (
-    <section className="mx-auto max-w-sm px-5 py-24 text-center sm:px-8">
-      <p className="text-xs uppercase tracking-[0.35em] text-muted-foreground">Administración</p>
-      <h1 className="mt-5 font-display text-5xl">Entrar</h1>
+    <section className="mx-auto max-w-md px-5 py-14 sm:py-20">
+      <p className="text-xs uppercase tracking-widest text-muted-foreground">Tu espacio Heaven</p>
+      <h1 className="mt-4 text-5xl">
+        {mode === "signup" ? "Crear cuenta" : mode === "reset" ? "Recuperar acceso" : "Entrar"}
+      </h1>
       <p className="mt-5 text-sm text-muted-foreground">
-        Solo las cuentas autorizadas pueden administrar la tienda.
+        {target === "/pagar"
+          ? "Para finalizar la compra necesitas una cuenta. Tu carrito se conserva."
+          : "Consulta tus pedidos y guarda tus datos de envío."}
       </p>
-      <div className="mt-10 space-y-3">
-        <button type="button" className={buttonClass} disabled={pending !== null} onClick={() => void signIn("google")}>
-          {pending === "google" && <Loader2 className="size-4 animate-spin" />}
-          Continuar con Google
+      <form onSubmit={(e) => void submit(e)} className="mt-8 space-y-5">
+        <div className="space-y-2">
+          <Label htmlFor="email">Correo</Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            maxLength={200}
+          />
+        </div>
+        {mode !== "reset" && (
+          <div className="space-y-2">
+            <Label htmlFor="password">Contraseña</Label>
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              required
+              minLength={8}
+              maxLength={100}
+            />
+            {mode === "signup" && (
+              <p className="text-xs text-muted-foreground">
+                Mínimo 8 caracteres. Te enviaremos un correo para confirmar tu cuenta.
+              </p>
+            )}
+          </div>
+        )}
+        <button className={`${button} bg-primary text-primary-foreground`} disabled={pending}>
+          {pending
+            ? "Procesando…"
+            : mode === "signup"
+              ? "Crear cuenta"
+              : mode === "reset"
+                ? "Enviar enlace"
+                : "Iniciar sesión"}
         </button>
-        <button type="button" className={buttonClass} disabled={pending !== null} onClick={() => void signIn("lovable")}>
-          {pending === "lovable" && <Loader2 className="size-4 animate-spin" />}
-          Continuar con Lovable
-        </button>
-      </div>
+      </form>
       {error && (
-        <p role="alert" className="mt-6 text-sm text-destructive">
+        <p role="alert" className="mt-5 text-sm text-destructive">
           {error}
         </p>
       )}
+      {message && (
+        <p role="status" className="mt-5 rounded-xl bg-secondary p-4 text-sm">
+          {message}
+        </p>
+      )}
+      <div className="mt-5 space-y-3">
+        {mode !== "reset" && (
+          <>
+            <button
+              type="button"
+              className={button}
+              disabled={pending}
+              onClick={() => void oauth("google")}
+            >
+              Continuar con Google
+            </button>
+            <button
+              type="button"
+              className={button}
+              disabled={pending}
+              onClick={() => void oauth("lovable")}
+            >
+              Continuar con Lovable
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          className="block text-sm underline underline-offset-4"
+          disabled={pending}
+          onClick={() => {
+            setMode(mode === "signup" ? "login" : "signup");
+            setMessage("");
+            setError("");
+          }}
+        >
+          {mode === "signup" ? "Ya tengo cuenta" : "Crear una cuenta"}
+        </button>
+        <button
+          type="button"
+          className="block text-sm underline underline-offset-4"
+          disabled={pending}
+          onClick={() => {
+            setMode(mode === "reset" ? "login" : "reset");
+            setMessage("");
+            setError("");
+          }}
+        >
+          {mode === "reset" ? "Volver a iniciar sesión" : "Olvidé mi contraseña"}
+        </button>
+      </div>
     </section>
   );
 }

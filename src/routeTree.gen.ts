@@ -15,8 +15,10 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CatalogoRouteImport } from './routes/catalogo'
 import { Route as ComoPedirRouteImport } from './routes/como-pedir'
 import { Route as EnviosRouteImport } from './routes/envios'
-import { Route as PagarRouteImport } from './routes/pagar'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedMiCuentaRouteImport } from './routes/_authenticated/mi-cuenta'
+import { Route as AuthenticatedPagarRouteImport } from './routes/_authenticated/pagar'
 import { Route as ProductHandleRouteImport } from './routes/product.$handle'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminAjustesRouteImport } from './routes/_authenticated/admin.ajustes'
@@ -53,14 +55,24 @@ const EnviosRoute = EnviosRouteImport.update({
   path: '/envios',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PagarRoute = PagarRouteImport.update({
-  id: '/pagar',
-  path: '/pagar',
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMiCuentaRoute = AuthenticatedMiCuentaRouteImport.update({
+  id: '/mi-cuenta',
+  path: '/mi-cuenta',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPagarRoute = AuthenticatedPagarRouteImport.update({
+  id: '/pagar',
+  path: '/pagar',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ProductHandleRoute = ProductHandleRouteImport.update({
@@ -103,8 +115,10 @@ export interface FileRoutesByFullPath {
   '/catalogo': typeof CatalogoRoute
   '/como-pedir': typeof ComoPedirRoute
   '/envios': typeof EnviosRoute
-  '/pagar': typeof PagarRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/mi-cuenta': typeof AuthenticatedMiCuentaRoute
+  '/pagar': typeof AuthenticatedPagarRoute
   '/product/$handle': typeof ProductHandleRoute
   '/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
@@ -118,7 +132,9 @@ export interface FileRoutesByTo {
   '/catalogo': typeof CatalogoRoute
   '/como-pedir': typeof ComoPedirRoute
   '/envios': typeof EnviosRoute
-  '/pagar': typeof PagarRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/mi-cuenta': typeof AuthenticatedMiCuentaRoute
+  '/pagar': typeof AuthenticatedPagarRoute
   '/product/$handle': typeof ProductHandleRoute
   '/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
@@ -134,8 +150,10 @@ export interface FileRoutesById {
   '/catalogo': typeof CatalogoRoute
   '/como-pedir': typeof ComoPedirRoute
   '/envios': typeof EnviosRoute
-  '/pagar': typeof PagarRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/_authenticated/mi-cuenta': typeof AuthenticatedMiCuentaRoute
+  '/_authenticated/pagar': typeof AuthenticatedPagarRoute
   '/product/$handle': typeof ProductHandleRoute
   '/_authenticated/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
@@ -151,8 +169,10 @@ export interface FileRouteTypes {
     | '/catalogo'
     | '/como-pedir'
     | '/envios'
-    | '/pagar'
+    | '/reset-password'
     | '/admin'
+    | '/mi-cuenta'
+    | '/pagar'
     | '/product/$handle'
     | '/admin/ajustes'
     | '/admin/'
@@ -166,6 +186,8 @@ export interface FileRouteTypes {
     | '/catalogo'
     | '/como-pedir'
     | '/envios'
+    | '/reset-password'
+    | '/mi-cuenta'
     | '/pagar'
     | '/product/$handle'
     | '/admin/ajustes'
@@ -181,8 +203,10 @@ export interface FileRouteTypes {
     | '/catalogo'
     | '/como-pedir'
     | '/envios'
-    | '/pagar'
+    | '/reset-password'
     | '/_authenticated/admin'
+    | '/_authenticated/mi-cuenta'
+    | '/_authenticated/pagar'
     | '/product/$handle'
     | '/_authenticated/admin/ajustes'
     | '/_authenticated/admin/'
@@ -198,7 +222,7 @@ export interface RootRouteChildren {
   CatalogoRoute: typeof CatalogoRoute
   ComoPedirRoute: typeof ComoPedirRoute
   EnviosRoute: typeof EnviosRoute
-  PagarRoute: typeof PagarRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ProductHandleRoute: typeof ProductHandleRoute
   ApiPublicImgSplatRoute: typeof ApiPublicImgSplatRoute
 }
@@ -247,11 +271,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnviosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/pagar': {
-      id: '/pagar'
-      path: '/pagar'
-      fullPath: '/pagar'
-      preLoaderRoute: typeof PagarRouteImport
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -259,6 +283,20 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/mi-cuenta': {
+      id: '/_authenticated/mi-cuenta'
+      path: '/mi-cuenta'
+      fullPath: '/mi-cuenta'
+      preLoaderRoute: typeof AuthenticatedMiCuentaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pagar': {
+      id: '/_authenticated/pagar'
+      path: '/pagar'
+      fullPath: '/pagar'
+      preLoaderRoute: typeof AuthenticatedPagarRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/product/$handle': {
@@ -325,10 +363,14 @@ const AuthenticatedAdminRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+  AuthenticatedMiCuentaRoute: typeof AuthenticatedMiCuentaRoute
+  AuthenticatedPagarRoute: typeof AuthenticatedPagarRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+  AuthenticatedMiCuentaRoute: AuthenticatedMiCuentaRoute,
+  AuthenticatedPagarRoute: AuthenticatedPagarRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -341,7 +383,7 @@ const rootRouteChildren: RootRouteChildren = {
   CatalogoRoute: CatalogoRoute,
   ComoPedirRoute: ComoPedirRoute,
   EnviosRoute: EnviosRoute,
-  PagarRoute: PagarRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ProductHandleRoute: ProductHandleRoute,
   ApiPublicImgSplatRoute: ApiPublicImgSplatRoute,
 }

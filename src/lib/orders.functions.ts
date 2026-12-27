@@ -1,3 +1,5 @@
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { profileSchema } from "./customer";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { createOrder } from "./orders.server";
@@ -18,6 +20,7 @@ const orderSchema = z.object({
 });
 
 export const submitOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data) => {
     if (!(data instanceof FormData)) throw new Error("Solicitud inválida.");
     const text = (key: string) => {
@@ -40,10 +43,29 @@ export const submitOrder = createServerFn({ method: "POST" })
       trap: text("trap"),
       items,
     });
+    const shipping = profileSchema.parse(
+      Object.fromEntries(
+        [
+          "full_name",
+          "phone",
+          "identity_document",
+          "shipping_address",
+          "shipping_state",
+          "shipping_city",
+          "zoom_office",
+        ].map((key) => [key, text(key)]),
+      ),
+    );
     const proof = data.get("proof");
-    if (!(proof instanceof File) || proof.size === 0) throw new Error("Falta el comprobante de pago.");
+    if (!(proof instanceof File) || proof.size === 0)
+      throw new Error("Falta el comprobante de pago.");
     if (proof.size > MAX_PROOF_BYTES) throw new Error("El comprobante supera los 5 MB.");
-    if (!PROOF_MIME_TYPES.includes(proof.type)) throw new Error("El comprobante debe ser una imagen o un PDF.");
-    return { ...fields, proof };
+    if (!PROOF_MIME_TYPES.includes(proof.type))
+      throw new Error("El comprobante debe ser una imagen o un PDF.");
+    return { ...fields, ...shipping, proof };
   })
-  .handler(async ({ data }) => createOrder(data));
+  .handler(async ({ data, context }) => {
+    const email = context.claims["email"];
+    if (typeof email !== "string") throw new Error("Tu cuenta necesita un correo verificado.");
+    return createOrder({ ...data, email, userId: context.userId });
+  });
