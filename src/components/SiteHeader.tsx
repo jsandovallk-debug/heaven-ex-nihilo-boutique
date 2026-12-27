@@ -63,7 +63,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
           <Link to="/" aria-label={`${brandName} — Inicio`} className="min-w-0 shrink-0">
             <BrandLogo className="w-32 sm:w-44" />
           </Link>
-          <nav className="ml-6 hidden items-center gap-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground lg:flex">
+          <nav className="ml-6 hidden items-center gap-5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground lg:flex">
             <Link
               to="/"
               activeOptions={{ exact: true }}
