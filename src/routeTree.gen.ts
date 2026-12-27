@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CatalogoRouteImport } from './routes/catalogo'
+import { Route as ComoPedirRouteImport } from './routes/como-pedir'
+import { Route as EnviosRouteImport } from './routes/envios'
 import { Route as PagarRouteImport } from './routes/pagar'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as ProductHandleRouteImport } from './routes/product.$handle'
@@ -39,6 +41,16 @@ const AuthRoute = AuthRouteImport.update({
 const CatalogoRoute = CatalogoRouteImport.update({
   id: '/catalogo',
   path: '/catalogo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComoPedirRoute = ComoPedirRouteImport.update({
+  id: '/como-pedir',
+  path: '/como-pedir',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnviosRoute = EnviosRouteImport.update({
+  id: '/envios',
+  path: '/envios',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PagarRoute = PagarRouteImport.update({
@@ -89,6 +101,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/catalogo': typeof CatalogoRoute
+  '/como-pedir': typeof ComoPedirRoute
+  '/envios': typeof EnviosRoute
   '/pagar': typeof PagarRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/product/$handle': typeof ProductHandleRoute
@@ -102,6 +116,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/catalogo': typeof CatalogoRoute
+  '/como-pedir': typeof ComoPedirRoute
+  '/envios': typeof EnviosRoute
   '/pagar': typeof PagarRoute
   '/product/$handle': typeof ProductHandleRoute
   '/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
@@ -116,6 +132,8 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/catalogo': typeof CatalogoRoute
+  '/como-pedir': typeof ComoPedirRoute
+  '/envios': typeof EnviosRoute
   '/pagar': typeof PagarRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/product/$handle': typeof ProductHandleRoute
@@ -131,6 +149,8 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/catalogo'
+    | '/como-pedir'
+    | '/envios'
     | '/pagar'
     | '/admin'
     | '/product/$handle'
@@ -144,6 +164,8 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/catalogo'
+    | '/como-pedir'
+    | '/envios'
     | '/pagar'
     | '/product/$handle'
     | '/admin/ajustes'
@@ -157,6 +179,8 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/catalogo'
+    | '/como-pedir'
+    | '/envios'
     | '/pagar'
     | '/_authenticated/admin'
     | '/product/$handle'
@@ -172,6 +196,8 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   CatalogoRoute: typeof CatalogoRoute
+  ComoPedirRoute: typeof ComoPedirRoute
+  EnviosRoute: typeof EnviosRoute
   PagarRoute: typeof PagarRoute
   ProductHandleRoute: typeof ProductHandleRoute
   ApiPublicImgSplatRoute: typeof ApiPublicImgSplatRoute
@@ -205,6 +231,20 @@ declare module '@tanstack/react-router' {
       path: '/catalogo'
       fullPath: '/catalogo'
       preLoaderRoute: typeof CatalogoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/como-pedir': {
+      id: '/como-pedir'
+      path: '/como-pedir'
+      fullPath: '/como-pedir'
+      preLoaderRoute: typeof ComoPedirRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/envios': {
+      id: '/envios'
+      path: '/envios'
+      fullPath: '/envios'
+      preLoaderRoute: typeof EnviosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pagar': {
@@ -299,6 +339,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   CatalogoRoute: CatalogoRoute,
+  ComoPedirRoute: ComoPedirRoute,
+  EnviosRoute: EnviosRoute,
   PagarRoute: PagarRoute,
   ProductHandleRoute: ProductHandleRoute,
   ApiPublicImgSplatRoute: ApiPublicImgSplatRoute,

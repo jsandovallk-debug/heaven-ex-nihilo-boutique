@@ -13,6 +13,7 @@ import { mapSettings, type StoreSettings } from "@/lib/catalog";
 import type { PaymentMethod } from "@/lib/payment-methods";
 
 export const Route = createFileRoute("/_authenticated/admin/ajustes")({
+  head: () => ({ meta: [{ title: "Ajustes — Heaven Ex Nihilo" }, { name: "description", content: "Gestiona los textos, pagos y envíos de Heaven Ex Nihilo." }, { property: "og:title", content: "Ajustes — Heaven Ex Nihilo" }, { property: "og:description", content: "Ajustes de la tienda." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: AdminSettingsPage,
 });
 
@@ -81,6 +82,9 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
           brand_tagline: draft.brandTagline.trim(),
           home_eyebrow: draft.homeEyebrow.trim(),
           home_quote: draft.homeQuote.trim(),
+          whatsapp_number: draft.whatsappNumber.trim(),
+          shipping_carrier: draft.shippingCarrier.trim(),
+          shipping_details: draft.shippingDetails.trim(),
           bs_rate: draft.bsRate.trim() === "" ? null : Number(draft.bsRate),
           payment_methods: methods as unknown as NonNullable<Json>,
         })
@@ -149,6 +153,13 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
             onChange={(e) => setDraft({ ...draft, homeQuote: e.target.value })}
           />
         </div>
+      </fieldset>
+
+      <fieldset className="space-y-5">
+        <legend className={legendClass}>WhatsApp y envíos</legend>
+        <div className="space-y-2 pt-3"><Label htmlFor="whatsappNumber">WhatsApp con código de país</Label><Input id="whatsappNumber" value={draft.whatsappNumber} onChange={(e) => setDraft({ ...draft, whatsappNumber: e.target.value })} /></div>
+        <div className="space-y-2"><Label htmlFor="shippingCarrier">Agencia de envío</Label><Input id="shippingCarrier" value={draft.shippingCarrier} onChange={(e) => setDraft({ ...draft, shippingCarrier: e.target.value })} /></div>
+        <div className="space-y-2"><Label htmlFor="shippingDetails">Condiciones de envío</Label><Textarea id="shippingDetails" rows={4} maxLength={1200} value={draft.shippingDetails} onChange={(e) => setDraft({ ...draft, shippingDetails: e.target.value })} /></div>
       </fieldset>
 
       <fieldset className="space-y-3">

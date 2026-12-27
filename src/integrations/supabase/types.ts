@@ -191,6 +191,9 @@ export type Database = {
           home_quote: string
           id: boolean
           payment_methods: NonNullable<Json>
+          shipping_carrier: string
+          shipping_details: string
+          whatsapp_number: string
         }
         ComputedFields: never
         Insert: {
@@ -201,6 +204,9 @@ export type Database = {
           home_quote?: string
           id?: boolean
           payment_methods?: NonNullable<Json>
+          shipping_carrier?: string
+          shipping_details?: string
+          whatsapp_number?: string
         }
         Update: {
           brand_name?: string
@@ -210,6 +216,9 @@ export type Database = {
           home_quote?: string
           id?: boolean
           payment_methods?: NonNullable<Json>
+          shipping_carrier?: string
+          shipping_details?: string
+          whatsapp_number?: string
         }
         Relationships: []
       }

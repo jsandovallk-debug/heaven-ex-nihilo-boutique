@@ -16,7 +16,7 @@ export function SiteHeader() {
     return () => preference.removeEventListener("change", update);
   }, []);
   return (
-    <header className="sticky top-0 z-40 border-b border-foreground bg-background">
+    <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] bg-primary text-primary-foreground">
         <div className="overflow-hidden py-2.5" aria-label="Heaven Ex Nihilo — tienda en línea">
           <div className="announcement-track" data-playing={playing}>
@@ -36,7 +36,7 @@ export function SiteHeader() {
           <Link to="/" aria-label={`${brandName} — Inicio`} className="min-w-0 shrink-0">
             <img src={logo.url} alt={brandName} width={526} height={166} className="brand-logo w-32 sm:w-44" />
           </Link>
-          <nav className="ml-6 hidden items-center gap-8 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:flex">
+          <nav className="ml-6 hidden items-center gap-6 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:flex">
             <Link
               to="/"
               activeOptions={{ exact: true }}
@@ -52,6 +52,8 @@ export function SiteHeader() {
             >
               Catálogo
             </Link>
+            <Link to="/como-pedir" className="hover:text-foreground">Cómo pedir</Link>
+            <Link to="/envios" className="hover:text-foreground">Envíos</Link>
           </nav>
         </div>
         <div className="flex shrink-0 items-center gap-3">
@@ -64,6 +66,7 @@ export function SiteHeader() {
           <CartDrawer />
         </div>
       </div>
+      <nav aria-label="Información de compra" className="flex justify-center gap-8 border-t border-border py-3 text-xs font-semibold uppercase tracking-wider sm:hidden"><Link to="/como-pedir">Cómo pedir</Link><Link to="/envios">Envíos</Link></nav>
     </header>
   );
 }

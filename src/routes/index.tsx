@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import heroImage from "@/assets/hero.jpg";
+import { imageUrl } from "@/lib/catalog";
+import { HowToOrder, ShippingGuide } from "@/components/StoreGuide";
 import logo from "@/assets/heaven-logo.png.asset.json";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { ProductGrid } from "@/components/ProductCard";
 import { useSettings } from "@/hooks/useSettings";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
@@ -44,50 +45,28 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { data: products } = useSuspenseQuery(productsQueryOptions);
   const settings = useSettings();
-  const featured = products.slice(0, 3);
-
+  const featured = products[0];
+  const photo = featured?.images[0];
   return (
     <>
-      <section className="mx-auto grid max-w-[1440px] border-b border-foreground md:grid-cols-2">
-        <div className="flex min-w-0 flex-col justify-between px-5 py-10 sm:px-10 sm:py-14 lg:py-16">
-          <div className="flex items-center justify-between gap-4 text-[10px] font-semibold uppercase tracking-[0.16em]">
-            <span>{settings.homeEyebrow || "Heaven Ex Nihilo"}</span>
-            <span className="text-muted-foreground">Colección / En línea</span>
-          </div>
-          <div className="py-12 lg:py-20">
-            <img src={logo.url} alt={settings.brandName} width={526} height={166} className="brand-logo mb-8 w-full max-w-[430px]" />
-            <h1 className="font-display text-[clamp(3.2rem,6.5vw,6.5rem)] leading-[0.9] uppercase">Desde<br />cero.</h1>
-            <p className="mt-7 max-w-xs text-sm leading-relaxed text-muted-foreground">{settings.brandTagline}</p>
-            <Link to="/catalogo" className="mt-8 inline-flex h-14 items-center justify-between gap-12 bg-primary px-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-foreground transition-colors hover:bg-primary/85">
-              Ver catálogo <ArrowUpRight className="size-5" />
-            </Link>
-          </div>
-          <div className="flex items-center gap-3 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground"><ArrowDown className="size-4" />Explora. Elige. Hazlo tuyo.</div>
+      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 md:grid-cols-2">
+        <div>
+          <p className="mb-10 text-xs uppercase tracking-[0.18em] text-muted-foreground">{settings.homeEyebrow || "Heaven Ex Nihilo / Colección"}</p>
+          <img src={logo.url} alt={settings.brandName} width={526} height={166} className="brand-logo mb-7 w-full max-w-[460px]" />
+          <h1 className="text-[clamp(2.7rem,5vw,4.6rem)] leading-[1.02]">Tu estilo.<br />Desde cero.</h1>
+          <p className="mt-6 max-w-md text-sm leading-relaxed text-muted-foreground">{settings.brandTagline}</p>
+          <div className="mt-8 flex flex-wrap gap-3"><Link to="/catalogo" className="inline-flex items-center gap-5 rounded-full bg-primary px-6 py-4 text-sm font-semibold text-primary-foreground">Armar mi pedido <ArrowUpRight className="size-4" /></Link><Link to="/como-pedir" className="rounded-full border border-border px-6 py-4 text-sm font-semibold">Cómo pedir</Link></div>
+          <div className="mt-10 grid grid-cols-3 divide-x divide-border text-sm"><div className="pr-3"><strong className="text-lg">Al detal</strong><p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">Tu selección</p></div><div className="px-4"><strong className="text-lg">{settings.shippingCarrier}</strong><p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">Envíos</p></div><div className="pl-4"><strong className="text-lg">{settings.paymentMethods.filter((method) => method.enabled).length} métodos</strong><p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">Pago local</p></div></div>
         </div>
-        <div className="relative min-h-[440px] overflow-hidden border-t border-foreground md:min-h-[680px] md:border-l md:border-t-0">
-          <img src={heroImage} alt="Dos modelos con prendas en tonos neutros en un estudio luminoso" fetchPriority="high" width={1792} height={1008} className="absolute inset-0 size-full object-cover object-[72%_center] grayscale" />
-          <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between border border-foreground bg-background px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.12em]">
-            <span>{settings.brandName}</span><span>✦</span><span>Tu estilo. Tu forma.</span>
-          </div>
-        </div>
+        {featured && photo && <Link to="/product/$handle" params={{ handle: featured.handle }} className="group relative block overflow-hidden rounded-3xl bg-secondary"><img src={imageUrl(photo.path)} alt={photo.alt || featured.title} width={800} height={1000} fetchPriority="high" className="aspect-[4/5] w-full object-cover" /><div className="absolute bottom-5 left-5 right-5 flex items-center justify-between gap-4 rounded-full bg-background px-5 py-4 text-sm font-semibold"><span>{featured.title}</span><ArrowUpRight className="size-5 shrink-0" /></div></Link>}
       </section>
-
-      <section className="mx-auto max-w-[1440px] px-5 py-14 sm:px-10 sm:py-20">
-        <div className="mb-8 flex items-end justify-between gap-4 border-b border-foreground pb-6">
-          <div><p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Selección / Heaven Ex Nihilo</p><h2 className="font-display text-4xl uppercase leading-none sm:text-6xl">Destacados<span className="ml-2 align-top text-sm tracking-normal">({featured.length.toString().padStart(2, "0")})</span></h2></div>
-          <Link to="/catalogo" className="inline-flex shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.1em]">Ver todo <ArrowUpRight className="size-4" /></Link>
-        </div>
-        <ProductGrid products={featured} />
+      <section id="catalogo" className="store-section mx-auto max-w-6xl border-t border-border px-5 py-16 sm:px-8 sm:py-24">
+        <div className="mb-10 flex items-end justify-between gap-4"><div><p className="mb-4 text-xs uppercase tracking-[0.18em] text-muted-foreground">Elige. Combina. Hazlo tuyo.</p><h2 className="text-5xl leading-none sm:text-7xl">Catálogo<span className="ml-3 align-top text-sm tracking-normal">({products.length.toString().padStart(2, "0")})</span></h2></div><Link to="/catalogo" className="inline-flex items-center gap-2 text-xs font-semibold">Ver todo <ArrowUpRight className="size-4" /></Link></div>
+        <ProductGrid products={products} />
       </section>
-
-      {settings.homeQuote && (
-        <section className="border-t border-foreground bg-secondary">
-          <div className="mx-auto grid max-w-[1440px] gap-8 px-5 py-16 sm:grid-cols-[1fr_3fr] sm:px-10 sm:py-24">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em]">Más que vestir.<br />Heaven Ex Nihilo.</p>
-            <p className="font-display text-3xl font-bold uppercase leading-tight tracking-[-0.04em] sm:text-5xl">{settings.homeQuote}</p>
-          </div>
-        </section>
-      )}
+      <HowToOrder />
+      <ShippingGuide />
+      {settings.homeQuote && <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8"><p className="max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl">{settings.homeQuote}</p></section>}
     </>
   );
 }

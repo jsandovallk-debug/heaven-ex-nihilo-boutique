@@ -31,6 +31,9 @@ export interface StoreSettings {
   homeQuote: string;
   bsRate: number | null;
   paymentMethods: PaymentMethod[];
+  whatsappNumber: string;
+  shippingCarrier: string;
+  shippingDetails: string;
 }
 
 export const PRODUCT_SELECT =
@@ -73,6 +76,9 @@ export interface SettingsRow {
   home_quote: string;
   bs_rate: number | null;
   payment_methods: unknown;
+  whatsapp_number?: string;
+  shipping_carrier?: string;
+  shipping_details?: string;
 }
 
 export function mapSettings(row: SettingsRow | null): StoreSettings {
@@ -83,6 +89,9 @@ export function mapSettings(row: SettingsRow | null): StoreSettings {
     homeQuote: row?.home_quote ?? "",
     bsRate: row?.bs_rate != null ? Number(row.bs_rate) : null,
     paymentMethods: parsePaymentMethods(row?.payment_methods ?? []),
+    whatsappNumber: row?.whatsapp_number ?? "",
+    shippingCarrier: row?.shipping_carrier ?? "",
+    shippingDetails: row?.shipping_details ?? "",
   };
 }
 

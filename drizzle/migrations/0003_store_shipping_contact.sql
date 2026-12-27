@@ -1,0 +1,1 @@
+ALTER TABLE public.store_settings ADD COLUMN whatsapp_number text NOT NULL DEFAULT '+584129444836', ADD COLUMN shipping_carrier text NOT NULL DEFAULT 'ZOOM', ADD COLUMN shipping_details text NOT NULL DEFAULT 'Consulta por WhatsApp la disponibilidad para tu destino, el costo y el plazo de envío antes de realizar tu pago.';

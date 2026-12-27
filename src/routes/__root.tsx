@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { BRAND_NAME, BRAND_TAGLINE } from "../lib/brand";
 import { SiteHeader } from "../components/SiteHeader";
+import { WhatsAppContact } from "../components/StoreGuide";
 import { SiteFooter } from "../components/SiteFooter";
 import { Toaster } from "../components/ui/sonner";
 import { useCartSync } from "../hooks/useCartSync";
@@ -160,6 +161,7 @@ function RootComponent() {
           <Outlet />
         </main>
         <SiteFooter />
+        <WhatsAppContact />
       </div>
       <Toaster position="top-center" />
     </QueryClientProvider>
