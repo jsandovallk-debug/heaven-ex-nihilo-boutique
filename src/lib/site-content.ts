@@ -93,6 +93,16 @@ export interface SiteContent {
   workshopRules: WorkshopRules;
   workshopPage: WorkshopPage;
   seo: SiteSeo;
+  about: {
+    enabled: boolean;
+    eyebrow: string;
+    title: string;
+    body: string;
+    pillarsTitle: string;
+    pillars: StepText[];
+    buttonLabel: string;
+    buttonTarget: "catalog" | "whatsapp";
+  };
 }
 
 export const MAX_STEPS = 6;
@@ -174,6 +184,20 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   workshopRules: DEFAULT_WORKSHOP_RULES,
   workshopPage: DEFAULT_WORKSHOP_PAGE,
   seo: DEFAULT_SEO,
+  about: {
+    enabled: true,
+    eyebrow: "De Venezuela. Con propósito.",
+    title: "Quiénes somos",
+    body: "Somos una marca venezolana, hecha con propósito por venezolanos. En Heaven Ex Nihilo, el streetwear es nuestra forma de expresar identidad y crear con sentido.\n\nNuestro compromiso es ofrecerte los más altos estándares de calidad, atención y precio. Una propuesta que une lo que llevas puesto con la experiencia de elegirlo: prendas con identidad, atención cercana y valor en cada compra.",
+    pillarsTitle: "Nuestro compromiso",
+    pillars: [
+      { title: "Calidad", text: "Los más altos estándares como parte de nuestro propósito." },
+      { title: "Atención", text: "Un trato cercano, de venezolanos para ti." },
+      { title: "Precio", text: "Valor en cada compra, sin perder de vista lo que importa." },
+    ],
+    buttonLabel: "Explorar catálogo",
+    buttonTarget: "catalog",
+  },
   legal: {
     terms: {
       enabled: true,
@@ -281,6 +305,7 @@ export function parseSiteContent(raw: unknown): SiteContent {
   const shipping = bag(root["shipping"]);
   const footer = bag(root["footer"]);
   const legal = bag(root["legal"]);
+  const about = bag(root["about"]);
   const legalDocument = (key: LegalKey): LegalDocument => {
     const saved = bag(legal[key]);
     const fallback = d.legal[key];
@@ -406,6 +431,18 @@ export function parseSiteContent(raw: unknown): SiteContent {
     workshopRules: parseWorkshopRules(root["workshopRules"]),
     workshopPage: parseWorkshopPage(root["workshopPage"]),
     seo: parseSeo(root["seo"]),
+    about: {
+      enabled: flag(about["enabled"], d.about.enabled),
+      eyebrow: text(about["eyebrow"], d.about.eyebrow, 80),
+      title: required(about["title"], d.about.title, 80),
+      body: text(about["body"], d.about.body, 6000),
+      pillarsTitle: text(about["pillarsTitle"], d.about.pillarsTitle, 80),
+      pillars: Array.isArray(about["pillars"])
+        ? (about["pillars"] as unknown[]).map((v) => ({ title: text(bag(v)["title"], "", 60), text: text(bag(v)["text"], "", 400) })).filter((v) => v.title).slice(0, MAX_STEPS)
+        : d.about.pillars,
+      buttonLabel: text(about["buttonLabel"], d.about.buttonLabel, 40),
+      buttonTarget: about["buttonTarget"] === "whatsapp" ? "whatsapp" : "catalog",
+    },
   };
 }
 
@@ -476,4 +513,9 @@ export function pickHeroPhotos(
   const product = products.find((p) => p.images.length > 0);
   const image = product?.images[0];
   return product && image ? [{ product, image }] : [];
+}
+
+/** The About page switch hides its links as well as its public page. */
+export function visibleNavItems(site: SiteContent) {
+  return site.nav.items.filter((item) => item.visible && (item.key !== "about" || site.about.enabled));
 }

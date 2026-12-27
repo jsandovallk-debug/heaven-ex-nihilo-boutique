@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CatalogoRouteImport } from './routes/catalogo'
 import { Route as ComoPedirRouteImport } from './routes/como-pedir'
 import { Route as EnviosRouteImport } from './routes/envios'
+import { Route as QuienesSomosRouteImport } from './routes/quienes-somos'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TallerRouteImport } from './routes/taller'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -58,6 +59,11 @@ const ComoPedirRoute = ComoPedirRouteImport.update({
 const EnviosRoute = EnviosRouteImport.update({
   id: '/envios',
   path: '/envios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuienesSomosRoute = QuienesSomosRouteImport.update({
+  id: '/quienes-somos',
+  path: '/quienes-somos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/catalogo': typeof CatalogoRoute
   '/como-pedir': typeof ComoPedirRoute
   '/envios': typeof EnviosRoute
+  '/quienes-somos': typeof QuienesSomosRoute
   '/reset-password': typeof ResetPasswordRoute
   '/taller': typeof TallerRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
@@ -170,6 +177,7 @@ export interface FileRoutesByTo {
   '/catalogo': typeof CatalogoRoute
   '/como-pedir': typeof ComoPedirRoute
   '/envios': typeof EnviosRoute
+  '/quienes-somos': typeof QuienesSomosRoute
   '/reset-password': typeof ResetPasswordRoute
   '/taller': typeof TallerRoute
   '/mi-cuenta': typeof AuthenticatedMiCuentaRoute
@@ -193,6 +201,7 @@ export interface FileRoutesById {
   '/catalogo': typeof CatalogoRoute
   '/como-pedir': typeof ComoPedirRoute
   '/envios': typeof EnviosRoute
+  '/quienes-somos': typeof QuienesSomosRoute
   '/reset-password': typeof ResetPasswordRoute
   '/taller': typeof TallerRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
@@ -217,6 +226,7 @@ export interface FileRouteTypes {
     | '/catalogo'
     | '/como-pedir'
     | '/envios'
+    | '/quienes-somos'
     | '/reset-password'
     | '/taller'
     | '/admin'
@@ -239,6 +249,7 @@ export interface FileRouteTypes {
     | '/catalogo'
     | '/como-pedir'
     | '/envios'
+    | '/quienes-somos'
     | '/reset-password'
     | '/taller'
     | '/mi-cuenta'
@@ -261,6 +272,7 @@ export interface FileRouteTypes {
     | '/catalogo'
     | '/como-pedir'
     | '/envios'
+    | '/quienes-somos'
     | '/reset-password'
     | '/taller'
     | '/_authenticated/admin'
@@ -285,6 +297,7 @@ export interface RootRouteChildren {
   CatalogoRoute: typeof CatalogoRoute
   ComoPedirRoute: typeof ComoPedirRoute
   EnviosRoute: typeof EnviosRoute
+  QuienesSomosRoute: typeof QuienesSomosRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TallerRoute: typeof TallerRoute
   ProductHandleRoute: typeof ProductHandleRoute
@@ -334,6 +347,13 @@ declare module '@tanstack/react-router' {
       path: '/envios'
       fullPath: '/envios'
       preLoaderRoute: typeof EnviosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quienes-somos': {
+      id: '/quienes-somos'
+      path: '/quienes-somos'
+      fullPath: '/quienes-somos'
+      preLoaderRoute: typeof QuienesSomosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -489,6 +509,7 @@ const rootRouteChildren: RootRouteChildren = {
   CatalogoRoute: CatalogoRoute,
   ComoPedirRoute: ComoPedirRoute,
   EnviosRoute: EnviosRoute,
+  QuienesSomosRoute: QuienesSomosRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TallerRoute: TallerRoute,
   ProductHandleRoute: ProductHandleRoute,

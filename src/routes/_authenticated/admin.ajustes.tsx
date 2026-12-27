@@ -1,3 +1,4 @@
+import { AboutFields } from "@/components/AboutFields";
 import { useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -210,6 +211,7 @@ function SettingsForm({
           <TabsTrigger value="menu">Menú</TabsTrigger>
           <TabsTrigger value="catalogo">Catálogo</TabsTrigger>
           <TabsTrigger value="secciones">Secciones</TabsTrigger>
+          <TabsTrigger value="marca">Quiénes somos</TabsTrigger>
           <TabsTrigger value="redes">Redes y pie</TabsTrigger>
           <TabsTrigger value="pagos">Pagos</TabsTrigger>
           <TabsTrigger value="pedidos">Pedidos</TabsTrigger>
@@ -325,6 +327,9 @@ function SettingsForm({
         </TabsContent>
         <TabsContent value="buscadores" className="mt-8 space-y-12">
           <SeoFields site={draft.site} onChange={setSite} />
+        </TabsContent>
+        <TabsContent value="marca" className="mt-8 space-y-12">
+          <AboutFields site={draft.site} onChange={setSite} />
         </TabsContent>
         <TabsContent value="secciones" className="mt-8 space-y-12">
           <SectionFields site={draft.site} onChange={setSite} />

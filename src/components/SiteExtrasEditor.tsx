@@ -432,7 +432,7 @@ export function WorkshopRuleFields({ site, onChange }: EditorProps) {
   );
 }
 
-const SEO_PAGES: Record<SeoKey, string> = { home: "Inicio", catalog: "Catálogo", workshop: "Taller", how: "Cómo pedir", shipping: "Envíos" };
+const SEO_PAGES: Record<SeoKey, string> = { home: "Inicio", catalog: "Catálogo", workshop: "Taller", how: "Cómo pedir", shipping: "Envíos", about: "Quiénes somos" };
 
 export function SeoFields({ site, onChange }: EditorProps): ReactNode {
   const setPage = (key: SeoKey, change: Partial<(typeof site.seo)[SeoKey]>) =>

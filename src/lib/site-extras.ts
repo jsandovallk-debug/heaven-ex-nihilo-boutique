@@ -232,7 +232,7 @@ export function themeCss(theme: SiteTheme): string {
 
 // ───────── Menu ─────────
 
-export const NAV_KEYS = ["home", "catalog", "workshop", "how", "shipping"] as const;
+export const NAV_KEYS = ["home", "catalog", "workshop", "how", "shipping", "about"] as const;
 export type NavKey = (typeof NAV_KEYS)[number];
 export const NAV_PATHS = {
   home: "/",
@@ -240,6 +240,7 @@ export const NAV_PATHS = {
   workshop: "/taller",
   how: "/como-pedir",
   shipping: "/envios",
+  about: "/quienes-somos",
 } as const;
 const NAV_LABELS: Record<NavKey, string> = {
   home: "Inicio",
@@ -247,6 +248,7 @@ const NAV_LABELS: Record<NavKey, string> = {
   workshop: "Taller",
   how: "Cómo pedir",
   shipping: "Envíos",
+  about: "Quiénes somos",
 };
 export interface NavItem {
   key: NavKey;
@@ -486,7 +488,7 @@ export function parseWorkshopPage(raw: unknown): WorkshopPage {
 
 // ───────── How each page looks when shared ─────────
 
-export const SEO_KEYS = ["home", "catalog", "workshop", "how", "shipping"] as const;
+export const SEO_KEYS = ["home", "catalog", "workshop", "how", "shipping", "about"] as const;
 export type SeoKey = (typeof SEO_KEYS)[number];
 export interface PageSeo {
   title: string;
@@ -499,6 +501,7 @@ export const DEFAULT_SEO: SiteSeo = {
   workshop: { title: "", description: "" },
   how: { title: "", description: "" },
   shipping: { title: "", description: "" },
+  about: { title: "", description: "" },
 };
 export function parseSeo(raw: unknown): SiteSeo {
   const o = bag(raw);
@@ -506,7 +509,7 @@ export function parseSeo(raw: unknown): SiteSeo {
     title: text(bag(o[key])["title"], "", 70),
     description: text(bag(o[key])["description"], "", 170),
   });
-  return { home: page("home"), catalog: page("catalog"), workshop: page("workshop"), how: page("how"), shipping: page("shipping") };
+  return { home: page("home"), catalog: page("catalog"), workshop: page("workshop"), how: page("how"), shipping: page("shipping"), about: page("about") };
 }
 /** Page title and description for search engines and share cards: the owner's, or the usual ones. */
 export function pageMeta(saved: PageSeo | undefined, title: string, description: string, card: "summary" | "summary_large_image" = "summary") {

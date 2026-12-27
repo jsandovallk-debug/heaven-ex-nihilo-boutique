@@ -35,7 +35,7 @@ describe("look chosen in Ajustes", () => {
 describe("menu and footer links", () => {
   it("keeps every page once, in the owner's order, with the owner's names", () => {
     const { nav } = parseSiteContent({ nav: { showAdmin: false, items: [{ key: "shipping", label: "Entregas" }, { key: "home", visible: false }, { key: "shipping", label: "Otra" }, { key: "nope" }] } });
-    expect(nav.items.map((i) => i.key)).toEqual(["shipping", "home", "catalog", "workshop", "how"]);
+    expect(nav.items.map((i) => i.key)).toEqual(["shipping", "home", "catalog", "workshop", "how", "about"]);
     expect(nav.items[0]).toEqual({ key: "shipping", label: "Entregas", visible: true });
     expect(nav.items[1]).toEqual({ key: "home", label: "Inicio", visible: false });
     expect(nav.showAdmin).toBe(false);

@@ -1,3 +1,4 @@
+import { visibleNavItems } from "@/lib/site-content";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useSettings } from "@/hooks/useSettings";
@@ -47,7 +48,7 @@ export function SiteFooter() {
           )}
         </div>
         <nav className={cn("flex flex-wrap gap-6 font-medium uppercase tracking-[0.15em] text-muted-foreground", size)}>
-          {site.nav.items.filter((item) => item.visible).map((item) => (
+          {visibleNavItems(site).map((item) => (
             <Link key={item.key} to={NAV_PATHS[item.key]} className="hover:text-foreground">
               {item.label}
             </Link>

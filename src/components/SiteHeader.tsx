@@ -1,3 +1,4 @@
+import { visibleNavItems } from "@/lib/site-content";
 import { Link } from "@tanstack/react-router";
 import { useSettings } from "@/hooks/useSettings";
 import { CartDrawer } from "@/components/CartDrawer";
@@ -14,7 +15,7 @@ const LOGO_WIDTH = { small: "w-full max-w-24 sm:max-w-32", medium: "w-full max-w
 export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
   const { brandName, site } = useSettings();
   const { announcement, appearance, theme } = site;
-  const links = site.nav.items.filter((item) => item.visible);
+  const links = visibleNavItems(site);
   const catalogLink = links.find((item) => item.key === "catalog");
   const secondary = links.filter((item) => item.key !== "home" && item.key !== "catalog");
   const lightBar = appearance.barStyle === "light";

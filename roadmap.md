@@ -83,3 +83,6 @@
 - [x] Ajustes: título y descripción por página para buscadores y enlaces compartidos (pestaña Buscadores).
 - [x] Nuevos ajustes verificados en computadora y teléfono con guardado simulado, sin modificar los ajustes reales.
 - [ ] Ancho y separación de las secciones editables desde Ajustes — no incluido en esta entrega; hacerlo si el usuario lo pide.
+
+- [x] Añadir Quiénes somos, editable en Ajustes, menú/pie y buscadores; edición, botón, valores, visibilidad y tienda verificados en computadora y teléfono con guardado simulado sin cambiar datos reales.
+- [x] Incorporar el mensaje del usuario: marca venezolana, hecha con propósito por venezolanos, con los más altos estándares de calidad, atención y precio.
