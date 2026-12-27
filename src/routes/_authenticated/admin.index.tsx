@@ -24,6 +24,7 @@ import {
   ORDER_STEPS,
   parseOrderLines,
   previousOrderStatus,
+  requiresOrderTracking,
   type OrderStatus,
 } from "@/lib/admin-orders";
 import { deleteCancelledOrder } from "@/lib/admin-orders.functions";
@@ -83,7 +84,11 @@ function AdminOrders() {
       await queryClient.invalidateQueries({ queryKey: ["catalog"] });
       await queryClient.invalidateQueries({ queryKey: ["customer"] });
     },
-    onError: () => toast.error("No se pudo actualizar el pedido."),
+    onError: (error) => toast.error(
+      error.message.includes("TRACKING_REQUIRED")
+        ? "Agrega y guarda el número de guía ZOOM antes de marcar el pedido como enviado."
+        : "No se pudo actualizar el pedido.",
+    ),
   });
 
   const removeOrder = useServerFn(deleteCancelledOrder);
@@ -185,6 +190,7 @@ function AdminOrders() {
 
               <OrderProgress
                 current={current}
+                tracking={order.tracking_number}
                 busy={busy}
                 onMove={(next) => setStatus.mutate({ id: order.id, status: next })}
                 onCancel={() => setConfirm({ id: order.id, action: "cancelar" })}
@@ -287,18 +293,21 @@ function AdminOrders() {
 
 function OrderProgress({
   current,
+  tracking,
   busy,
   onMove,
   onCancel,
   onDelete,
 }: {
   current: OrderStatus;
+  tracking: string;
   busy: boolean;
   onMove: (next: OrderStatus) => void;
   onCancel: () => void;
   onDelete: () => void;
 }) {
   const next = nextOrderStatus(current);
+  const missingTracking = requiresOrderTracking(next, tracking);
   const previous = previousOrderStatus(current);
   const advanceLabel = next ? ORDER_ADVANCE_LABELS[next] : undefined;
   const reached = ORDER_STEPS.findIndex((s) => s === current);
@@ -329,12 +338,17 @@ function OrderProgress({
         {next && advanceLabel && (
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || missingTracking}
             onClick={() => onMove(next)}
             className="bg-foreground px-5 py-3 text-xs uppercase tracking-[0.2em] text-background hover:opacity-80 disabled:opacity-50"
           >
             {advanceLabel}
           </button>
+        )}
+        {missingTracking && (
+          <p className="text-sm text-muted-foreground">
+            Agrega y guarda el número de guía ZOOM antes de marcar el pedido como enviado.
+          </p>
         )}
         {current === "entregado" && (
           <p className="text-sm text-muted-foreground">Pedido entregado y cerrado.</p>

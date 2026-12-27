@@ -70,3 +70,5 @@
 - [x] Entregado como estado final, historial y totales de clientes; entrega y cierre comprobados con un pedido temporal sin prendas, después eliminado; pedidos reales intactos.
 
 - [x] Pedidos: botones de avance por etapa con volver atrás y cancelar, autoaprobación para administradores y eliminación de pedidos cancelados; comprobado con un pedido temporal ya eliminado, pedidos reales intactos.
+
+- [x] Exigir guía ZOOM guardada antes de marcar Enviado; bloqueo sin guía y avance después de guardarla comprobados con pedidos temporales ya eliminados.

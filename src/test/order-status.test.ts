@@ -8,6 +8,7 @@ import {
   ORDER_STATUSES,
   ORDER_STATUS_LABELS,
   previousOrderStatus,
+  requiresOrderTracking,
 } from "@/lib/admin-orders";
 import { canReplaceProof } from "@/lib/customer";
 describe("Entregado", () => {
@@ -28,6 +29,13 @@ describe("Entregado", () => {
   });
 });
 describe("Avance del pedido por etapas", () => {
+  it("exige una guía guardada y no vacía antes de enviar", () => {
+    for (const tracking of [undefined, null, "", "   ", "\t\n"])
+      expect(requiresOrderTracking("enviado", tracking)).toBe(true);
+    expect(requiresOrderTracking("enviado", " 123456789 ")).toBe(false);
+    for (const status of ORDER_STATUSES.filter((s) => s !== "enviado"))
+      expect(requiresOrderTracking(status, "")).toBe(false);
+  });
   it("avanza una etapa cada vez con su botón", () => {
     expect(nextOrderStatus("pendiente")).toBe("verificado");
     expect(nextOrderStatus("verificado")).toBe("enviado");

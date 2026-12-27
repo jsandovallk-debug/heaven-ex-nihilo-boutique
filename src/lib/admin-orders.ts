@@ -75,6 +75,11 @@ export function canDeleteOrder(current: OrderStatus) {
   return current === "cancelado";
 }
 
+/** Se exige una guía guardada (no solo escrita en el formulario) antes de enviar. */
+export function requiresOrderTracking(next: OrderStatus | undefined, tracking: string | null | undefined) {
+  return next === "enviado" && !tracking?.trim();
+}
+
 export function canChangeOrderStatus(current: OrderStatus, next: OrderStatus) {
   if (current === next) return true;
   if (next === "cancelado") return canCancelOrder(current);
