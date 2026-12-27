@@ -99,6 +99,13 @@
       "when": 1798356846190,
       "tag": "0013_product_collections",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798359607497,
+      "tag": "0014_admin_customer_directory",
+      "breakpoints": true
     }
   ]
 }

@@ -495,6 +495,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_customer_directory: {
+        Args: {
+          p_filter?: string
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
       claim_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {

@@ -62,3 +62,6 @@
 - [x] Verificar ventanas en computadora/teléfono y edición/guardado simulado sin cambiar datos reales.
 
 - [ ] Completar ciudad/estado del titular y revisar los textos legales y condiciones de cambios antes de publicarlos — datos y revisión del usuario; HEAVEN EX NIHILO confirmado, plazo de cambios por confirmar.
+
+- [x] Añadir Clientes a Administración con resumen, búsqueda, filtros, ficha e historial paginado, solo para administradores.
+- [x] Descargar todos los clientes o la lista filtrada en CSV para Excel, y verificar permisos y descargas con datos reales sin modificar cuentas ni pedidos.
