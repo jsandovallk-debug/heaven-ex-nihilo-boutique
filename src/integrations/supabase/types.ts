@@ -200,6 +200,7 @@ export type Database = {
       product_images: {
         Row: {
           alt: string
+          color: string
           id: string
           path: string
           position: number
@@ -208,6 +209,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           alt?: string
+          color?: string
           id?: string
           path: string
           position?: number
@@ -215,6 +217,7 @@ export type Database = {
         }
         Update: {
           alt?: string
+          color?: string
           id?: string
           path?: string
           position?: number
@@ -232,6 +235,8 @@ export type Database = {
       }
       product_variants: {
         Row: {
+          color: string
+          color_hex: string
           id: string
           position: number
           product_id: string
@@ -240,6 +245,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          color?: string
+          color_hex?: string
           id?: string
           position?: number
           product_id: string
@@ -247,6 +254,8 @@ export type Database = {
           stock?: number
         }
         Update: {
+          color?: string
+          color_hex?: string
           id?: string
           position?: number
           product_id?: string

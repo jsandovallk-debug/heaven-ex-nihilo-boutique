@@ -41,3 +41,6 @@
 
 - [x] Añadir aviso de copyright con el año actual en el pie de página, editable desde Ajustes → Redes y pie.
 - [x] Verificar la línea de copyright en la tienda, escritorio y teléfono.
+
+- [x] Añadir variantes de color y talla, muestras y fotos asignadas desde Administración → Prendas.
+- [x] Compartir selección y fotos por color en catálogo, prenda, taller, carrito y pedidos; verificar reglas y recorridos con datos simulados sin modificar prendas reales.

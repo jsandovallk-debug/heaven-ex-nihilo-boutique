@@ -4,6 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { workshopProductsOptions } from "@/lib/catalog-queries";
+import { VariantSelector } from "@/components/VariantSelector";
+import { imagesForColor } from "@/lib/product-variants";
 import { imageUrl } from "@/lib/catalog";
 import {
   DESIGN_TYPES,
@@ -57,11 +59,18 @@ export const Route = createFileRoute("/taller")({
   component: Workshop,
 });
 function Workshop() {
+  const { prenda } = Route.useSearch();
+  return <WorkshopContent key={prenda ?? "unselected"} />;
+}
+
+function WorkshopContent() {
   const { data: products } = useSuspenseQuery(workshopProductsOptions);
   const { prenda } = Route.useSearch();
   const navigate = Route.useNavigate();
   const product = products.find((p) => p.id === prenda);
   const [variantId, setVariantId] = useState("");
+  const [chosenColor, setChosenColor] = useState<string | null>(null);
+  const color = chosenColor ?? product?.variants[0]?.color ?? "";
   const variant = product?.variants.find((v) => v.id === variantId);
   const [side, setSide] = useState<"front" | "back">("front");
   const [drafts, setDrafts] = useState(emptyWorkshopDrafts);
@@ -99,13 +108,15 @@ function Workshop() {
       const savedProduct = products.find((p) => p.id === result.productId);
       const savedVariant = savedProduct?.variants.find((v) => v.id === result.variantId);
       if (!savedProduct || !savedVariant) return;
+      const savedPhoto = imagesForColor(savedProduct.images, savedVariant.color ?? "")[0];
       const added = addItem({
         variantId: savedVariant.id,
         handle: savedProduct.handle,
         title: savedProduct.title,
         size: savedVariant.size,
+        color: savedVariant.color ?? "",
         price: personalizedPrice(result.basePrice, result.surcharge),
-        image: savedProduct.images[0] ? imageUrl(savedProduct.images[0].path) : null,
+        image: savedPhoto ? imageUrl(savedPhoto.path) : null,
         maxQuantity: savedVariant.stock,
         designId: result.id,
         designName: result.fileName,
@@ -124,9 +135,10 @@ function Workshop() {
   const both = !!(drafts.front.file && drafts.back.file);
   const surcharge = both ? product?.customizationBothPrice : product?.customizationPrice;
   const total = product && surcharge != null ? personalizedPrice(product.price, surcharge) : null;
-  const photo = product?.images[side === "back" ? 1 : 0];
+  const photo = product ? imagesForColor(product.images, color)[side === "back" ? 1 : 0] : undefined;
   const choose = (id: string) => {
     setVariantId("");
+    setChosenColor(null);
     setSaved(false);
     setDrafts(emptyWorkshopDrafts());
     setSide("front");
@@ -296,27 +308,9 @@ function Workshop() {
               {product && (
                 <>
                   <p className="mt-4 text-sm text-muted-foreground">{product.description}</p>
-                  <div
-                    role="group"
-                    aria-label="Talla del taller"
-                    className="mt-4 flex flex-wrap gap-2"
-                  >
-                    {product.variants.map((v) => (
-                      <button
-                        type="button"
-                        key={v.id}
-                        aria-pressed={v.id === variantId}
-                        disabled={v.stock === 0}
-                        onClick={() => {
-                          setVariantId(v.id);
-                          setSaved(false);
-                        }}
-                        className={`min-w-12 rounded-full border px-4 py-3 text-sm disabled:line-through disabled:opacity-40 ${v.id === variantId ? "bg-primary text-primary-foreground" : ""}`}
-                      >
-                        {v.size}
-                      </button>
-                    ))}
-                  </div>
+                  <VariantSelector variants={product.variants} color={color} selectedId={variantId}
+                    onColor={(value) => { setChosenColor(value); setVariantId(""); setSaved(false); }}
+                    onVariant={(id) => { setVariantId(id); setSaved(false); }} />
                 </>
               )}
             </div>

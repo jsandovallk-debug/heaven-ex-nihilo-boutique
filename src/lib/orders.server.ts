@@ -1,5 +1,6 @@
 import { notifyOwner } from "@lovable.dev/email-js";
 import type { Json } from "@/integrations/supabase/types";
+import { variantLabel } from "./product-variants";
 import { mapSettings } from "./catalog";
 import { CURRENCY, formatBs, toBolivares } from "./format";
 import {
@@ -48,7 +49,7 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
   const variantsRead = await supabaseAdmin
     .from("product_variants")
     .select(
-      "id, size, stock, products!inner(title, price, is_published, customization_enabled, customization_price, customization_both_price, workshop_only)",
+      "id, size, color, stock, products!inner(title, price, is_published, customization_enabled, customization_price, customization_both_price, workshop_only)",
     )
     .in(
       "id",
@@ -62,7 +63,7 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
     .filter((v) => v.products.is_published)
     .map((v) => ({
       id: v.id,
-      title: v.size,
+      title: variantLabel(v),
       productTitle: v.products.title,
       amount: String(v.products.price),
       currencyCode: CURRENCY,

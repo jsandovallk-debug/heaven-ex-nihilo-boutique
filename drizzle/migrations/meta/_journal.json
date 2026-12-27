@@ -78,6 +78,20 @@
       "when": 1798352082703,
       "tag": "0010_block_admin_own_order_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798353921247,
+      "tag": "0011_product_color_variants",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798354023624,
+      "tag": "0012_allow_size_per_color",
+      "breakpoints": true
     }
   ]
 }

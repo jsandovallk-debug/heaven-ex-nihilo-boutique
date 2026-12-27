@@ -5,12 +5,15 @@ import { parseSiteContent, type SiteContent } from "./site-content";
 export interface ProductVariant {
   id: string;
   size: string;
+  color?: string;
+  colorHex?: string;
   stock: number;
 }
 
 export interface ProductImage {
   path: string;
   alt: string;
+  color?: string;
 }
 
 export interface Product {
@@ -47,7 +50,7 @@ export interface StoreSettings {
 }
 
 export const PRODUCT_SELECT =
-  "id, handle, title, description, category, price, is_published, customization_enabled, customization_price, customization_both_price, workshop_only, position, created_at, product_variants(id, size, stock, position), product_images(id, path, alt, position)";
+  "id, handle, title, description, category, price, is_published, customization_enabled, customization_price, customization_both_price, workshop_only, position, created_at, product_variants(id, size, color, color_hex, stock, position), product_images(id, path, alt, color, position)";
 
 export interface ProductRow {
   id: string;
@@ -61,8 +64,8 @@ export interface ProductRow {
   customization_price?: number | null;
   customization_both_price?: number | null;
   workshop_only?: boolean;
-  product_variants: Array<{ id: string; size: string; stock: number; position: number }>;
-  product_images: Array<{ id: string; path: string; alt: string; position: number }>;
+  product_variants: Array<{ id: string; size: string; color?: string; color_hex?: string; stock: number; position: number }>;
+  product_images: Array<{ id: string; path: string; alt: string; color?: string; position: number }>;
 }
 
 export function mapProduct(row: ProductRow): Product {
@@ -81,10 +84,10 @@ export function mapProduct(row: ProductRow): Product {
     workshopOnly: row.workshop_only ?? false,
     variants: [...row.product_variants]
       .sort((a, b) => a.position - b.position)
-      .map((v) => ({ id: v.id, size: v.size, stock: v.stock })),
+      .map((v) => ({ id: v.id, size: v.size, color: v.color ?? "", colorHex: v.color_hex ?? "", stock: v.stock })),
     images: [...row.product_images]
       .sort((a, b) => a.position - b.position)
-      .map((i) => ({ path: i.path, alt: i.alt })),
+      .map((i) => ({ path: i.path, alt: i.alt, color: i.color ?? "" })),
   };
 }
 

@@ -6,6 +6,7 @@ export interface CartItem {
   handle: string;
   title: string;
   size: string;
+  color?: string;
   price: number;
   image: string | null;
   quantity: number;

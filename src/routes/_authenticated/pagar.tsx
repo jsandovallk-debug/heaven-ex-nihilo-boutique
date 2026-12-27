@@ -293,7 +293,7 @@ function Pagar() {
                 <div className="min-w-0 text-sm">
                   <p className="truncate font-medium">{item.title}</p>
                   <p className="text-muted-foreground">
-                    Talla {item.size} · Cant. {item.quantity}
+                    {item.color ? `${item.color} · ` : ""}Talla {item.size} · Cant. {item.quantity}
                   </p>
                   {item.designId && (
                     <p className="mt-1 break-words text-xs font-semibold">

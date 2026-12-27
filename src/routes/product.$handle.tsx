@@ -7,6 +7,8 @@ import { imageUrl } from "@/lib/catalog";
 import { productQueryOptions, settingsQueryOptions } from "@/lib/catalog-queries";
 import { formatPrice } from "@/lib/format";
 import { useCartStore } from "@/stores/cartStore";
+import { VariantSelector } from "@/components/VariantSelector";
+import { imagesForColor, variantsForColor } from "@/lib/product-variants";
 import { ProductImageZoom } from "@/components/ProductImageZoom";
 
 export const Route = createFileRoute("/product/$handle")({
@@ -61,15 +63,23 @@ export const Route = createFileRoute("/product/$handle")({
 
 function ProductPage() {
   const { handle } = Route.useParams();
+  return <ProductDetails key={handle} handle={handle} />;
+}
+
+function ProductDetails({ handle }: { handle: string }) {
   const { data: product } = useSuspenseQuery(productQueryOptions(handle));
   const addItem = useCartStore((state) => state.addItem);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [imageIndex, setImageIndex] = useState(0);
+  const [chosenColor, setChosenColor] = useState<string | null>(null);
 
   if (!product) return null;
-  const { variants, images } = product;
-  const onlyVariant = variants.length === 1 ? variants[0] : undefined;
-  const selected = onlyVariant ?? variants.find((v) => v.id === selectedId);
+  const { variants } = product;
+  const color = chosenColor ?? variants[0]?.color ?? "";
+  const images = imagesForColor(product.images, color);
+  const colorVariants = variantsForColor(variants, color);
+  const onlyVariant = colorVariants.length === 1 ? colorVariants[0] : undefined;
+  const selected = onlyVariant ?? colorVariants.find((v) => v.id === selectedId);
   const mainImage = images[imageIndex] ?? images[0];
   const allSoldOut = variants.every((v) => v.stock === 0);
 
@@ -80,8 +90,9 @@ function ProductPage() {
       handle: product.handle,
       title: product.title,
       size: selected.size,
+      color: selected.color ?? "",
       price: product.price,
-      image: images[0] ? imageUrl(images[0].path) : null,
+      image: mainImage ? imageUrl(mainImage.path) : null,
       maxQuantity: selected.stock,
     });
     if (added) toast.success(`${product.title} agregado al carrito`);
@@ -112,7 +123,7 @@ function ProductPage() {
             {mainImage && <ProductImageZoom image={mainImage} title={product.title} />}
           </div>
           {images.length > 1 && (
-            <div className="mt-3 flex gap-3">
+            <div className="mt-3 flex flex-wrap gap-3">
               {images.map((img, i) => (
                 <button
                   key={img.path}
@@ -147,29 +158,9 @@ function ProductPage() {
             {product.description}
           </p>
 
-          {variants.length > 1 && (
-            <div className="mt-10">
-              <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Talla</p>
-              <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Talla">
-                {variants.map((variant) => (
-                  <button
-                    key={variant.id}
-                    type="button"
-                    aria-pressed={variant.id === selectedId}
-                    disabled={variant.stock === 0}
-                    onClick={() => setSelectedId(variant.id)}
-                    className={`h-11 min-w-11 border px-4 text-sm transition-colors disabled:line-through disabled:opacity-40 ${
-                      variant.id === selectedId
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border hover:border-foreground"
-                    }`}
-                  >
-                    {variant.size}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          <VariantSelector variants={variants} color={color} selectedId={selected?.id ?? null}
+            onColor={(value) => { setChosenColor(value); setSelectedId(null); setImageIndex(0); }}
+            onVariant={setSelectedId} />
 
           {selected && selected.stock > 0 && selected.stock <= 3 && (
             <p className="mt-4 text-xs text-muted-foreground">

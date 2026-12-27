@@ -70,7 +70,7 @@ export function CartDrawer() {
                     </div>
                     <div className="min-w-0">
                       <h4 className="truncate text-sm font-medium">{item.title}</h4>
-                      <p className="text-xs text-muted-foreground">Talla {item.size}</p>
+                      <p className="text-xs text-muted-foreground">{item.color ? `${item.color} · ` : ""}Talla {item.size}</p>
                       <p className="mt-1 text-sm">{formatPrice(item.price)}</p>
                       {item.designId && (
                         <p className="mt-1 break-words text-xs font-semibold">

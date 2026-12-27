@@ -6,10 +6,12 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminImage } from "@/components/AdminImage";
 import { supabase } from "@/integrations/supabase/client";
 import { slugify } from "@/lib/admin-orders";
+import { colorKey, productColors, validateVariantOptions } from "@/lib/product-variants";
 import { PRODUCT_SELECT, type ProductRow } from "@/lib/catalog";
 
 export const Route = createFileRoute("/_authenticated/admin/prendas/$id")({
@@ -23,12 +25,15 @@ interface VariantDraft {
   key: string;
   id: string | null;
   size: string;
+  color: string;
+  colorHex: string;
   stock: string;
 }
 
 interface ImageDraft {
   id: string | null;
   path: string;
+  color: string;
 }
 
 interface Draft {
@@ -61,7 +66,7 @@ function draftFrom(row: ProductRow | null): Draft {
       customizationPrice: "",
       customizationBothPrice: "",
       workshopOnly: false,
-      variants: ["S", "M", "L"].map((size) => ({ key: newKey(), id: null, size, stock: "0" })),
+      variants: ["S", "M", "L"].map((size) => ({ key: newKey(), id: null, size, color: "", colorHex: "", stock: "0" })),
       images: [],
     };
   }
@@ -78,10 +83,10 @@ function draftFrom(row: ProductRow | null): Draft {
     workshopOnly: row.workshop_only ?? false,
     variants: [...row.product_variants]
       .sort((a, b) => a.position - b.position)
-      .map((v) => ({ key: v.id, id: v.id, size: v.size, stock: String(v.stock) })),
+      .map((v) => ({ key: v.id, id: v.id, size: v.size, color: v.color ?? "", colorHex: v.color_hex ?? "", stock: String(v.stock) })),
     images: [...row.product_images]
       .sort((a, b) => a.position - b.position)
-      .map((i) => ({ id: i.id, path: i.path })),
+      .map((i) => ({ id: i.id, path: i.path, color: i.color ?? "" })),
   };
 }
 
@@ -107,9 +112,10 @@ function validate(draft: Draft): string | null {
   if (draft.workshopOnly && !draft.customizationEnabled)
     return "Una prenda exclusiva del taller debe admitir personalización.";
   if (draft.variants.length === 0) return "Agrega al menos una talla.";
-  const sizes = draft.variants.map((v) => v.size.trim().toLowerCase());
-  if (sizes.some((s) => s === "")) return "Cada talla necesita un nombre.";
-  if (new Set(sizes).size !== sizes.length) return "Hay tallas repetidas.";
+  const optionsError = validateVariantOptions(draft.variants);
+  if (optionsError) return optionsError;
+  if (draft.images.some((image) => image.color && !draft.variants.some((v) => colorKey(v.color) === colorKey(image.color))))
+    return "Una foto tiene un color que ya no existe. Reasigna su color o déjala como foto general.";
   if (draft.variants.some((v) => !/^\d+$/.test(v.stock.trim()))) {
     return "Las existencias deben ser números enteros, desde 0.";
   }
@@ -172,7 +178,7 @@ async function saveProduct(
     if (error) throw error;
   }
   for (const [position, variant] of draft.variants.entries()) {
-    const values = { size: variant.size.trim(), stock: Number(variant.stock), position };
+    const values = { size: variant.size.trim(), color: variant.color.trim(), color_hex: variant.colorHex.trim(), stock: Number(variant.stock), position };
     const { error } = variant.id
       ? await supabase.from("product_variants").update(values).eq("id", variant.id)
       : await supabase.from("product_variants").insert({ ...values, product_id: id });
@@ -196,11 +202,11 @@ async function saveProduct(
     const { error } = image.id
       ? await supabase
           .from("product_images")
-          .update({ position, alt: base.title })
+          .update({ position, alt: base.title, color: image.color.trim() })
           .eq("id", image.id)
       : await supabase
           .from("product_images")
-          .insert({ product_id: id, path: image.path, alt: base.title, position });
+          .insert({ product_id: id, path: image.path, alt: base.title, color: image.color.trim(), position });
     if (error) throw error;
   }
   return id;
@@ -267,7 +273,7 @@ function ProductForm({ row }: { row: ProductRow | null }) {
         typeof error === "object" && error !== null && "code" in error && error.code === "23505";
       setFormError(
         duplicate
-          ? "Hay tallas repetidas en esta prenda."
+          ? "Hay combinaciones de color y talla repetidas en esta prenda."
           : "No se pudo guardar la prenda. Intenta de nuevo.",
       );
     },
@@ -314,7 +320,7 @@ function ProductForm({ row }: { row: ProductRow | null }) {
         .from("product-images")
         .upload(path, file, { contentType: file.type });
       if (error) toast.error(`No se pudo subir ${file.name}.`);
-      else added.push({ id: null, path });
+      else added.push({ id: null, path, color: "" });
     }
     setDraft((d) => ({ ...d, images: [...d.images, ...added] }));
     setUploading(false);
@@ -443,22 +449,38 @@ function ProductForm({ row }: { row: ProductRow | null }) {
           solo un lado.
         </p>
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          El total es el precio de la prenda más este recargo por cada unidad. Usa el nombre o las
-          tallas para indicar el color de las prendas base. En Fotos, coloca primero el frente y
+          El total es el precio de la prenda más este recargo por cada unidad. Elige color y talla en Variantes. En Fotos, coloca primero el frente y
           luego la espalda para la vista previa del taller.
         </p>
       </fieldset>
 
       <fieldset className="mt-12">
         <legend className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
-          Tallas e inventario
+          Colores, tallas e inventario
         </legend>
         <ul className="mt-5 space-y-3">
           {draft.variants.map((variant, index) => (
             <li
               key={variant.key}
-              className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3"
+              className="grid grid-cols-2 items-end gap-3 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,0.7fr)_minmax(0,0.7fr)_auto]"
             >
+              <div className="space-y-2 min-w-0">
+                <Label htmlFor={`color-${variant.key}`}>Color {index + 1} (opcional)</Label>
+                <Input id={`color-${variant.key}`} value={variant.color} maxLength={40} placeholder="Negro, Blanco…"
+                  onChange={(e) => updateVariant(variant.key, { color: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor={`swatch-${variant.key}`}>Muestra {index + 1}</Label>
+                <Input id={`swatch-${variant.key}`} type="color" className="h-10 w-16 p-1"
+                  value={variant.colorHex || "#000000"}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setDraft((d) => ({ ...d, variants: d.variants.map((v) =>
+                      v.key === variant.key || (variant.color.trim() && colorKey(v.color) === colorKey(variant.color))
+                        ? { ...v, colorHex: value } : v) }));
+                  }} />
+                {variant.colorHex && <button type="button" className="text-xs underline" onClick={() => updateVariant(variant.key, { colorHex: "" })}>Sin muestra</button>}
+              </div>
               <div className="space-y-2">
                 <Label htmlFor={`size-${variant.key}`}>Talla {index + 1}</Label>
                 <Input
@@ -498,20 +520,19 @@ function ProductForm({ row }: { row: ProductRow | null }) {
           onClick={() =>
             setDraft({
               ...draft,
-              variants: [...draft.variants, { key: newKey(), id: null, size: "", stock: "0" }],
+              variants: [...draft.variants, { key: newKey(), id: null, size: "", color: "", colorHex: "", stock: "0" }],
             })
           }
           className="mt-4 inline-flex items-center gap-2 text-sm underline underline-offset-4"
         >
-          <Plus className="size-4" /> Agregar talla
+          <Plus className="size-4" /> Agregar variante
         </button>
       </fieldset>
 
       <fieldset className="mt-12">
         <legend className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Fotos</legend>
         <p className="mt-3 text-sm text-muted-foreground">
-          La primera foto es Frente y la segunda es Espalda en el taller. JPG, PNG o WebP, hasta 5
-          MB.
+          Asigna cada foto a un color o déjala como general. Para cada color, coloca primero el frente y después la espalda para el taller. JPG, PNG o WebP, hasta 5 MB.
         </p>
         {draft.images.length > 0 && (
           <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -524,7 +545,16 @@ function ProductForm({ row }: { row: ProductRow | null }) {
                     className="size-full object-cover"
                   />
                 </div>
-                {index === 1 && <p className="mt-2 text-xs font-semibold">Espalda</p>}
+                <Label htmlFor={`photo-color-${index}`} className="mt-3 block text-xs">Color de foto {index + 1}</Label>
+                <Select value={image.color || "__general__"}
+                  onValueChange={(value) => setDraft((d) => ({ ...d, images: d.images.map((i) => i.path === image.path ? { ...i, color: value === "__general__" ? "" : value } : i) }))}>
+                  <SelectTrigger id={`photo-color-${index}`} className="mt-2 w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value="__general__">General · todos los colores</SelectItem>
+                  {productColors(draft.variants.map((v) => ({ id: v.key, size: v.size, color: v.color, stock: Number(v.stock) })))
+                    .filter((v) => v.color?.trim()).map((v) => <SelectItem key={colorKey(v.color)} value={v.color?.trim() || "__general__"}>{v.color?.trim()}</SelectItem>)}
+                  {image.color && !draft.variants.some((v) => colorKey(v.color) === colorKey(image.color)) && <SelectItem value={image.color}>{image.color} · color eliminado</SelectItem>}
+                  </SelectContent>
+                </Select>
                 <div className="mt-2 flex justify-between gap-2 text-xs">
                   {index === 0 ? (
                     <span className="text-muted-foreground">Frente · Principal</span>

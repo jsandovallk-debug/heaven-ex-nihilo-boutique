@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { mapProduct, PRODUCT_SELECT, totalStock } from "@/lib/catalog";
+import { variantLabel } from "@/lib/product-variants";
 import { AdminImage } from "@/components/AdminImage";
 import { formatPrice } from "@/lib/format";
 
@@ -64,7 +65,7 @@ function AdminProducts() {
                 <div className="min-w-0">
                   <p className="truncate font-medium">{product.title}</p>
                   <p className="truncate text-sm text-muted-foreground">
-                    {product.variants.map((v) => `${v.size}: ${v.stock}`).join(" · ") || "Sin tallas"}
+                    {product.variants.map((v) => `${variantLabel(v)}: ${v.stock}`).join(" · ") || "Sin tallas"}
                   </p>
                   <p className="mt-1 text-xs uppercase tracking-[0.15em] text-muted-foreground">
                     {product.isPublished ? "Visible" : "Oculta"}

@@ -1,0 +1,2 @@
+ALTER TABLE public.product_variants DROP CONSTRAINT product_variants_product_id_size_key;
+CREATE UNIQUE INDEX product_variants_product_color_size_key ON public.product_variants (product_id, lower(btrim(color)), lower(btrim(size)));
