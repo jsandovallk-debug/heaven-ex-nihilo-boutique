@@ -20,6 +20,16 @@ export interface HeroPhotoRef {
   productId: string;
   path: string;
 }
+export interface LegalDocument {
+  enabled: boolean;
+  label: string;
+  title: string;
+  effectiveDate: string;
+  body: string;
+}
+export const LEGAL_KEYS = ["terms", "privacy", "notice"] as const;
+export type LegalKey = (typeof LEGAL_KEYS)[number];
+export const MAX_LEGAL_BODY = 12000;
 export interface SiteContent {
   hero: {
     logo: SiteLogo | null;
@@ -63,6 +73,7 @@ export interface SiteContent {
     buttonLabel: string;
   };
   footer: { text: string; copyright: string; instagram: string; tiktok: string; facebook: string };
+  legal: Record<LegalKey, LegalDocument>;
 }
 
 export const MAX_STEPS = 6;
@@ -135,6 +146,74 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     buttonLabel: "Consultar envío",
   },
   footer: { text: "Tienda en línea", copyright: "", instagram: "", tiktok: "", facebook: "" },
+  legal: {
+    terms: {
+      enabled: true,
+      label: "Términos de venta",
+      title: "Términos y condiciones de venta",
+      effectiveDate: "",
+      body: `1. Nuestra tienda
+{marca} ofrece prendas y personalización a través de esta web. Para consultas sobre tu compra, utiliza el contacto oficial de la tienda.
+
+2. Cómo hacer un pedido
+Elige la prenda, el color y la talla disponibles. Puedes explorar y armar tu carrito sin iniciar sesión; para finalizar la compra necesitas una cuenta. Antes de registrar el pedido se vuelven a comprobar los precios y las existencias.
+
+3. Precios y pagos
+Los precios se muestran en dólares y, cuando hay una tasa disponible, con su referencia en bolívares. La referencia utiliza la tasa vigente indicada en la tienda. Revisa el importe y los métodos de pago habilitados al finalizar tu compra. Adjunta el comprobante: el pedido queda pendiente de revisión del pago.
+
+4. Envíos
+Confirma el destino, la oficina de recepción y el costo del envío antes de pagar. Consulta las condiciones vigentes en la sección Envíos o con la tienda. No se garantiza un plazo de entrega sin confirmarlo previamente.
+
+5. Cambios, defectos y errores
+Si recibes una prenda defectuosa o distinta de la solicitada, contacta a la tienda con el número de pedido y fotos del problema para revisar tu caso. Las condiciones específicas de cambios deben confirmarse con la tienda. Este texto no limita los derechos que te reconozca la legislación aplicable.
+
+6. Personalización
+Revisa los archivos y la ubicación del diseño antes de confirmar. Los recargos se indican en el Taller y en el resumen de compra. Utiliza únicamente diseños propios o que tengas autorización para reproducir.
+
+7. Consultas
+Puedes consultar el estado del pedido en Mi cuenta y comunicarte con la tienda para resolver cualquier duda.`,
+    },
+    privacy: {
+      enabled: true,
+      label: "Privacidad",
+      title: "Política de privacidad",
+      effectiveDate: "",
+      body: `1. Contacto
+Para consultas sobre los datos de tu cuenta o tus pedidos en {marca}, utiliza el contacto oficial de la tienda.
+
+2. Datos utilizados en la compra
+La web guarda información de la cuenta y los datos que facilitas para tus pedidos: nombre, correo, teléfono, cédula, destino, dirección y oficina de recepción, cuando corresponda. También guarda el detalle del pedido y el comprobante de pago. El Taller guarda los archivos de diseño que subes y su ubicación en la prenda.
+
+3. Para qué se utilizan
+Estos datos permiten gestionar tu cuenta, revisar el pago, preparar la compra, coordinar el envío y atender consultas sobre el pedido.
+
+4. Acceso a pedidos y archivos
+El área Mi cuenta requiere iniciar sesión para consultar tus compras. La administración de la tienda utiliza la información necesaria para gestionar los pedidos. Los comprobantes y diseños no forman parte del catálogo público.
+
+5. Navegación y almacenamiento
+El carrito se conserva en el navegador del dispositivo. El inicio de sesión también utiliza almacenamiento necesario para mantener la sesión. El sitio registra información sobre visitas, páginas consultadas y clics para conocer el uso de la tienda.
+
+6. Consultas y solicitudes
+Contacta a la tienda si necesitas corregir tus datos o solicitar información sobre su conservación o eliminación. La respuesta dependerá de las obligaciones aplicables y del estado de tus pedidos.`,
+    },
+    notice: {
+      enabled: true,
+      label: "Aviso legal",
+      title: "Aviso legal",
+      effectiveDate: "",
+      body: `1. Identificación
+Titular: HEAVEN EX NIHILO. Esta es la tienda en línea de {marca}. Utiliza los medios de contacto publicados en esta web para consultas sobre la marca, tus pedidos o tus datos.
+
+2. Contenido y diseños
+El nombre de la marca, sus logos, fotografías y diseños no deben reproducirse sin la autorización de su titular, salvo los usos permitidos por la legislación aplicable. Los diseños aportados por clientes siguen perteneciendo a sus respectivos titulares.
+
+3. Compras y pagos
+Los pedidos se realizan en esta web y los pagos se revisan a partir del comprobante adjunto. Consulta los Términos de venta para conocer el proceso de compra y la Política de privacidad para conocer el uso de tus datos.
+
+4. Contacto oficial
+Verifica que los datos de contacto y pago coincidan con los publicados en la tienda. Ante cualquier duda, consulta antes de enviar un pago.`,
+    },
+  },
 };
 
 type Bag = Record<string, unknown>;
@@ -181,6 +260,21 @@ export function parseSiteContent(raw: unknown): SiteContent {
   const how = bag(root["howToOrder"]);
   const shipping = bag(root["shipping"]);
   const footer = bag(root["footer"]);
+  const legal = bag(root["legal"]);
+  const legalDocument = (key: LegalKey): LegalDocument => {
+    const saved = bag(legal[key]);
+    const fallback = d.legal[key];
+    const date = text(saved["effectiveDate"], "", 10);
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+      Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
+    return {
+      enabled: flag(saved["enabled"], fallback.enabled),
+      label: required(saved["label"], fallback.label, 50),
+      title: required(saved["title"], fallback.title, 100),
+      effectiveDate: validDate ? date : "",
+      body: text(saved["body"], fallback.body, MAX_LEGAL_BODY),
+    };
+  };
 
   const rawStats = Array.isArray(hero["stats"]) ? (hero["stats"] as unknown[]) : [];
   const stat = (i: 0 | 1 | 2): HeroStat => {
@@ -281,6 +375,7 @@ export function parseSiteContent(raw: unknown): SiteContent {
       tiktok: link(footer["tiktok"]),
       facebook: link(footer["facebook"]),
     },
+    legal: { terms: legalDocument("terms"), privacy: legalDocument("privacy"), notice: legalDocument("notice") },
   };
 }
 

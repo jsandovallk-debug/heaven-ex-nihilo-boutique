@@ -57,3 +57,8 @@
 
 - [x] Unificar fotos de portada: elegir y ordenar hasta 10 fotos específicas con miniaturas, incluidas frente/espalda de la misma prenda.
 - [x] Verificar guardado y rotación de fotos específicas sin modificar datos reales.
+
+- [x] Añadir Términos de venta, Privacidad y Aviso legal como ventanas del pie y documentos editables con vista previa en Ajustes.
+- [x] Verificar ventanas en computadora/teléfono y edición/guardado simulado sin cambiar datos reales.
+
+- [ ] Completar ciudad/estado del titular y revisar los textos legales y condiciones de cambios antes de publicarlos — datos y revisión del usuario; HEAVEN EX NIHILO confirmado, plazo de cambios por confirmar.

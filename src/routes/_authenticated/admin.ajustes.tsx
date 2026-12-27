@@ -304,7 +304,7 @@ function SettingsForm({
           <SectionFields site={draft.site} onChange={setSite} />
         </TabsContent>
         <TabsContent value="redes" className="mt-8 space-y-12">
-          <FooterFields site={draft.site} onChange={setSite} />
+          <FooterFields site={draft.site} onChange={setSite} brandName={draft.brandName} />
         </TabsContent>
         <TabsContent value="pagos" className="mt-8 space-y-12">
           <BcvRateSection settings={initial} />

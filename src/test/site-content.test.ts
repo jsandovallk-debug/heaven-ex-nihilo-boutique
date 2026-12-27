@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mapSettings } from "@/lib/catalog";
 import {
   DEFAULT_SITE_CONTENT,
+  MAX_LEGAL_BODY,
   footerCopyright,
   parseSiteContent,
   pickFeatured,
@@ -10,6 +11,19 @@ import {
 } from "@/lib/site-content";
 
 describe("page content edited in Ajustes", () => {
+  it("keeps legal titles, content, visibility and date saved by the owner", () => {
+    const site = parseSiteContent({ legal: { terms: { enabled: false, label: "Condiciones", title: "Compras", effectiveDate: "2026-12-27", body: "Primera línea\nSegunda línea" } } });
+    expect(site.legal.terms).toEqual({ enabled: false, label: "Condiciones", title: "Compras", effectiveDate: "2026-12-27", body: "Primera línea\nSegunda línea" });
+    expect(site.legal.privacy).toEqual(DEFAULT_SITE_CONTENT.legal.privacy);
+  });
+
+  it("allows an empty legal document and rejects invalid dates and oversized content", () => {
+    expect(parseSiteContent({ legal: { terms: { body: " " } } }).legal.terms.body).toBe("");
+    for (const effectiveDate of ["2026-02-30", "not a date", "2026-13-01"]) {
+      expect(parseSiteContent({ legal: { terms: { effectiveDate } } }).legal.terms.effectiveDate).toBe("");
+    }
+    expect(parseSiteContent({ legal: { notice: { body: "a".repeat(MAX_LEGAL_BODY + 10) } } }).legal.notice.body).toHaveLength(MAX_LEGAL_BODY);
+  });
   it("keeps the current page texts until the owner changes them", () => {
     expect(parseSiteContent({})).toEqual(DEFAULT_SITE_CONTENT);
     expect(mapSettings(null).site.hero.headline).toBe("Tu estilo.\nDesde cero.");

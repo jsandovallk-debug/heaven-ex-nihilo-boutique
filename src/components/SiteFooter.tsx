@@ -1,10 +1,13 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useSettings } from "@/hooks/useSettings";
 import { BrandLogo } from "@/components/BrandLogo";
-import { footerCopyright } from "@/lib/site-content";
+import { footerCopyright, LEGAL_KEYS, type LegalKey } from "@/lib/site-content";
+import { LegalDocumentDialog } from "@/components/LegalDocumentDialog";
 
 export function SiteFooter() {
   const { brandName, brandTagline, site } = useSettings();
+  const [activeDocument, setActiveDocument] = useState<LegalKey | null>(null);
   const social = [
     { label: "Instagram", href: site.footer.instagram },
     { label: "TikTok", href: site.footer.tiktok },
@@ -58,7 +61,15 @@ export function SiteFooter() {
         <p className="mt-2 text-[11px] text-muted-foreground">
           {footerCopyright(site, brandName, new Date().getFullYear())}
         </p>
+        <nav aria-label="Información legal" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+          {LEGAL_KEYS.filter((key) => site.legal[key].enabled && site.legal[key].body.trim()).map((key) => (
+            <button key={key} type="button" onClick={() => setActiveDocument(key)} className="min-h-8 cursor-pointer underline underline-offset-4 hover:text-foreground">
+              {site.legal[key].label}
+            </button>
+          ))}
+        </nav>
       </div>
+      {activeDocument && <LegalDocumentDialog document={site.legal[activeDocument]} brandName={brandName} open onOpenChange={(open) => { if (!open) setActiveDocument(null); }} />}
     </footer>
   );
 }

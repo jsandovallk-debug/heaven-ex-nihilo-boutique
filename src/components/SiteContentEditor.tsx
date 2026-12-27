@@ -15,7 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import logo from "@/assets/heaven-logo.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminImage } from "@/components/AdminImage";
-import { MAX_MESSAGES, MAX_SLIDES, MAX_STEPS, SLIDE_SECONDS, pickHeroPhotos, type HeroPhotoRef, type SiteContent } from "@/lib/site-content";
+import { LEGAL_KEYS, MAX_LEGAL_BODY, MAX_MESSAGES, MAX_SLIDES, MAX_STEPS, SLIDE_SECONDS, pickHeroPhotos, type HeroPhotoRef, type SiteContent } from "@/lib/site-content";
+import { LegalDocumentDialog } from "@/components/LegalDocumentDialog";
 import type { Product } from "@/lib/catalog";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -763,7 +764,7 @@ export function SectionFields({ site, onChange }: EditorProps) {
   );
 }
 
-export function FooterFields({ site, onChange }: EditorProps) {
+export function FooterFields({ site, onChange, brandName }: EditorProps & { brandName: string }) {
   const patch = usePatch({ site, onChange });
   const { footer } = site;
   return (
@@ -827,6 +828,36 @@ export function FooterFields({ site, onChange }: EditorProps) {
           onChange={(e) => patch("footer", { copyright: e.target.value })}
         />
       </Field>
+      <p className="border-t border-border pt-6 text-sm text-muted-foreground">Documentos legales: estos textos iniciales son una base para revisar, no asesoría legal. Completa los datos del titular y tus condiciones reales antes de publicarlos. Escribe {"{marca}"} donde quieras insertar el nombre actual de tu tienda.</p>
+      {LEGAL_KEYS.map((key) => (
+        <LegalDocumentFields key={key} documentKey={key} site={site} onChange={onChange} brandName={brandName} />
+      ))}
+    </fieldset>
+  );
+}
+
+function LegalDocumentFields({ documentKey, site, onChange, brandName }: EditorProps & { documentKey: (typeof LEGAL_KEYS)[number]; brandName: string }) {
+  const [preview, setPreview] = useState(false);
+  const document = site.legal[documentKey];
+  const patch = (change: Partial<typeof document>) => onChange({ ...site, legal: { ...site.legal, [documentKey]: { ...document, ...change } } });
+  return (
+    <fieldset className="min-w-0 space-y-4 rounded-lg border border-border p-4 sm:p-5">
+      <legend className="px-2 text-sm font-semibold">{document.title}</legend>
+      <Toggle id={`legal-${documentKey}-enabled`} label={`Mostrar ${document.label} en el pie`} checked={document.enabled} onChange={(enabled) => patch({ enabled })} />
+      <Field id={`legal-${documentKey}-label`} label={`Texto del enlace · ${document.label}`}>
+        <Input id={`legal-${documentKey}-label`} maxLength={50} value={document.label} onChange={(e) => patch({ label: e.target.value })} />
+      </Field>
+      <Field id={`legal-${documentKey}-title`} label={`Título · ${document.label}`}>
+        <Input id={`legal-${documentKey}-title`} maxLength={100} value={document.title} onChange={(e) => patch({ title: e.target.value })} />
+      </Field>
+      <Field id={`legal-${documentKey}-date`} label={`Fecha de vigencia · ${document.label}`} hint="Opcional. Si la dejas vacía, no aparece una fecha.">
+        <Input id={`legal-${documentKey}-date`} type="date" value={document.effectiveDate} onChange={(e) => patch({ effectiveDate: e.target.value })} />
+      </Field>
+      <Field id={`legal-${documentKey}-body`} label={`Contenido · ${document.label}`} hint="Se conservan los saltos de línea. Vacío = el enlace no aparece. Guarda los ajustes para aplicar los cambios.">
+        <Textarea id={`legal-${documentKey}-body`} rows={12} maxLength={MAX_LEGAL_BODY} value={document.body} onChange={(e) => patch({ body: e.target.value })} />
+      </Field>
+      <button type="button" className={addButton} onClick={() => setPreview(true)}>Previsualizar {document.label}</button>
+      <LegalDocumentDialog document={document} brandName={brandName} open={preview} onOpenChange={setPreview} />
     </fieldset>
   );
 }
