@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  canChangeOrderStatus,
   ORDER_STATUSES,
   ORDER_STATUS_LABELS,
   parseOrderLines,
@@ -19,12 +20,18 @@ import {
 import { OrderDesigns } from "@/components/OrderDesigns";
 import { formatPrice } from "@/lib/format";
 import { paymentMethodLabel } from "@/lib/payment-methods";
+import { customerHead } from "@/lib/customer";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   validateSearch: (s: Record<string, unknown>): { estado?: string } => {
     const estado = s["estado"];
     return typeof estado === "string" ? { estado } : {};
   },
+  head: () =>
+    customerHead(
+      "Pedidos — Administración",
+      "Gestiona pagos, envíos y entregas de Heaven Ex Nihilo.",
+    ),
   component: AdminOrders,
 });
 
@@ -64,6 +71,7 @@ function AdminOrders() {
       toast.success("Pedido actualizado");
       await queryClient.invalidateQueries({ queryKey: ["admin"] });
       await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+      await queryClient.invalidateQueries({ queryKey: ["customer"] });
     },
     onError: (error) =>
       toast.error(
@@ -163,7 +171,9 @@ function AdminOrders() {
                 <div className="flex shrink-0 items-center gap-3">
                   <Select
                     value={current}
-                    disabled={current === "cancelado" || setStatus.isPending}
+                    disabled={
+                      current === "cancelado" || current === "entregado" || setStatus.isPending
+                    }
                     onValueChange={(value) => {
                       const next = ORDER_STATUSES.find((s) => s === value);
                       if (next) changeStatus(order.id, next);
@@ -174,7 +184,7 @@ function AdminOrders() {
                     </SelectTrigger>
                     <SelectContent>
                       {ORDER_STATUSES.map((s) => (
-                        <SelectItem key={s} value={s}>
+                        <SelectItem key={s} value={s} disabled={!canChangeOrderStatus(current, s)}>
                           {ORDER_STATUS_LABELS[s]}
                         </SelectItem>
                       ))}
@@ -216,7 +226,7 @@ function AdminOrders() {
                 </div>
                 <div className="min-w-0 space-y-1">
                   <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Pago</p>
-                  <p>{paymentMethodLabel(order.payment_method)}</p>
+                  <p>{order.payment_method_label || paymentMethodLabel(order.payment_method)}</p>
                   <p className="break-words">Ref. {order.payment_reference}</p>
                   <button
                     type="button"

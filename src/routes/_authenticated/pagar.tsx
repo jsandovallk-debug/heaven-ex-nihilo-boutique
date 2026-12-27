@@ -34,12 +34,12 @@ export const Route = createFileRoute("/_authenticated/pagar")({
       { title: `Pagar — ${BRAND_NAME}` },
       {
         name: "description",
-        content: `Completa tu pedido en ${BRAND_NAME} con Pago Móvil, Zelle o transferencia.`,
+        content: `Completa tu pedido en ${BRAND_NAME} con los métodos de pago habilitados.`,
       },
       { property: "og:title", content: `Pagar — ${BRAND_NAME}` },
       {
         property: "og:description",
-        content: "Completa tu pedido con Pago Móvil, Zelle o transferencia.",
+        content: "Completa tu pedido con los métodos de pago habilitados.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

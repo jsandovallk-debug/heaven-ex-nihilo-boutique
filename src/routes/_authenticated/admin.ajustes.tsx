@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { mapSettings, mapProduct, PRODUCT_SELECT, type StoreSettings } from "@/lib/catalog";
-import type { PaymentMethod } from "@/lib/payment-methods";
+import { validatePaymentMethods, type PaymentMethod } from "@/lib/payment-methods";
 import { updateBcvRate } from "@/lib/bcv.functions";
 import { formatBs } from "@/lib/format";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -98,13 +98,8 @@ function validate(draft: SettingsDraft): string | null {
       return `El enlace de ${name} debe ser completo y empezar con https://`;
     }
   }
-  if (!draft.paymentMethods.some((m) => m.enabled))
-    return "Deja activo al menos un método de pago.";
-  for (const method of draft.paymentMethods) {
-    if (method.enabled && method.details.some((d) => !d.label.trim() || !d.value.trim())) {
-      return `Completa todos los datos de ${method.label} o quita los que estén vacíos.`;
-    }
-  }
+  const paymentError = validatePaymentMethods(draft.paymentMethods);
+  if (paymentError) return paymentError;
   return null;
 }
 
@@ -143,7 +138,7 @@ function SettingsForm({
     mutationFn: async () => {
       const methods = draft.paymentMethods.map((m) => ({
         id: m.id,
-        label: m.label,
+        label: m.label.trim(),
         enabled: m.enabled,
         details: m.details.map((d) => ({ label: d.label.trim(), value: d.value.trim() })),
       }));
@@ -285,7 +280,11 @@ function SettingsForm({
           </fieldset>
         </TabsContent>
         <TabsContent value="portada" className="mt-8 space-y-12">
-          {products.isError && <p role="alert" className="text-sm text-destructive">No se pudieron cargar las fotos. Intenta recargar la página.</p>}
+          {products.isError && (
+            <p role="alert" className="text-sm text-destructive">
+              No se pudieron cargar las fotos. Intenta recargar la página.
+            </p>
+          )}
           {products.isPending && <p role="status">Cargando fotos…</p>}
           <HeroFields
             site={draft.site}
@@ -327,11 +326,46 @@ function SettingsForm({
 
           <fieldset>
             <legend className={legendClass}>Métodos de pago</legend>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Pagos manuales con comprobante. Añade el nombre y tus datos para recibir el pago; no
+              se realizan cobros automáticos.
+            </p>
+            <button
+              type="button"
+              className="mt-4 inline-flex items-center gap-2 border border-foreground px-4 py-2 text-sm"
+              onClick={() =>
+                setDraft((d) => ({
+                  ...d,
+                  paymentMethods: [
+                    ...d.paymentMethods,
+                    {
+                      id: `metodo_${crypto.randomUUID()}`,
+                      label: "Nuevo método",
+                      enabled: false,
+                      details: [],
+                    },
+                  ],
+                }))
+              }
+            >
+              <Plus className="size-4" /> Añadir método de pago
+            </button>
             <div className="mt-5 space-y-6">
               {draft.paymentMethods.map((method) => (
                 <div key={method.id} className="border border-border p-5">
                   <div className="flex items-center justify-between gap-4">
-                    <p className="font-medium">{method.label}</p>
+                    <label className="min-w-0 flex-1 text-sm">
+                      Nombre del método
+                      <Input
+                        aria-label={`Nombre de ${method.label || "método"}`}
+                        maxLength={80}
+                        value={method.label}
+                        onChange={(e) =>
+                          updateMethod(method.id, (m) => ({ ...m, label: e.target.value }))
+                        }
+                        className="mt-2"
+                      />
+                    </label>
                     <div className="flex items-center gap-2">
                       <Label
                         htmlFor={`enabled-${method.id}`}
@@ -353,11 +387,12 @@ function SettingsForm({
                     {method.details.map((detail, index) => (
                       <li
                         key={index}
-                        className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] gap-3"
+                        className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]"
                       >
                         <Input
                           aria-label={`${method.label}: nombre del dato ${index + 1}`}
                           placeholder="Dato (p. ej. Banco)"
+                          maxLength={100}
                           value={detail.label}
                           onChange={(e) =>
                             updateMethod(method.id, (m) => ({
@@ -371,6 +406,7 @@ function SettingsForm({
                         <Input
                           aria-label={`${method.label}: ${detail.label || `dato ${index + 1}`}`}
                           placeholder="Valor"
+                          maxLength={500}
                           value={detail.value}
                           onChange={(e) =>
                             updateMethod(method.id, (m) => ({
@@ -390,7 +426,7 @@ function SettingsForm({
                               details: m.details.filter((_, i) => i !== index),
                             }))
                           }
-                          className="inline-flex size-9 items-center justify-center border border-border hover:border-foreground"
+                          className="row-span-2 col-start-2 row-start-1 inline-flex size-9 items-center justify-center border border-border hover:border-foreground sm:col-start-auto sm:row-start-auto sm:row-span-1"
                         >
                           <Trash2 className="size-4" />
                         </button>
@@ -405,9 +441,28 @@ function SettingsForm({
                         details: [...m.details, { label: "", value: "" }],
                       }))
                     }
-                    className="mt-4 inline-flex items-center gap-2 text-sm underline underline-offset-4"
+                    disabled={method.details.length >= 20}
+                    className="mt-4 inline-flex items-center gap-2 text-sm underline underline-offset-4 disabled:opacity-50"
                   >
                     <Plus className="size-4" /> Agregar dato
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Eliminar ${method.label}`}
+                    className="ml-5 mt-4 text-sm underline underline-offset-4"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `¿Eliminar ${method.label}? Los pedidos anteriores conservarán su nombre.`,
+                        )
+                      )
+                        setDraft((d) => ({
+                          ...d,
+                          paymentMethods: d.paymentMethods.filter((m) => m.id !== method.id),
+                        }));
+                    }}
+                  >
+                    Eliminar método
                   </button>
                 </div>
               ))}

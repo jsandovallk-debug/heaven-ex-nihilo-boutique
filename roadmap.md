@@ -4,7 +4,7 @@
 
 - [x] Añadir ampliación de fotos en portada, catálogo y página de prenda; comprobar escritorio y teléfono.
 
-- [ ] Datos reales de pago (banco, cédula/RIF, teléfono, correo Zelle, cuenta) — en espera del usuario; ahora puede cargarlos él mismo en Administración → Ajustes.
+- [ ] Datos reales de pago (banco, cédula/RIF, teléfono, datos Binance, cuenta) — en espera del usuario; ahora puede cargarlos él mismo en Administración → Ajustes.
 - [ ] Desconectar la tienda Shopify, que ya no se usa — solo si el usuario lo pide.
 
 - [x] Rediseñar portada, catálogo y presentación compartida en estilo streetwear blanco y negro con el logo propio.
@@ -65,3 +65,6 @@
 
 - [x] Añadir Clientes a Administración con resumen, búsqueda, filtros, ficha e historial paginado, solo para administradores.
 - [x] Descargar todos los clientes o la lista filtrada en CSV para Excel, y verificar permisos y descargas con datos reales sin modificar cuentas ni pedidos.
+
+- [x] Métodos manuales editables, sustituir Zelle por Binance y preservar nombres históricos; guardado simulado y teléfono verificados.
+- [x] Entregado como estado final, historial y totales de clientes; entrega y cierre comprobados con un pedido temporal sin prendas, después eliminado; pedidos reales intactos.

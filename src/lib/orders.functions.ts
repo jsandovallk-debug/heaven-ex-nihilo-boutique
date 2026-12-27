@@ -3,14 +3,14 @@ import { profileSchema } from "./customer";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { createOrder } from "./orders.server";
-import { MAX_PROOF_BYTES, PAYMENT_METHOD_IDS, PROOF_MIME_TYPES } from "./payment-methods";
+import { MAX_PROOF_BYTES, paymentMethodIdSchema, PROOF_MIME_TYPES } from "./payment-methods";
 
 const orderSchema = z.object({
   name: z.string().trim().min(2).max(120),
   phone: z.string().trim().min(7).max(30),
   email: z.string().trim().email().max(200),
   address: z.string().trim().min(5).max(500),
-  method: z.enum(PAYMENT_METHOD_IDS),
+  method: paymentMethodIdSchema,
   reference: z.string().trim().min(3).max(60),
   trap: z.string().max(200),
   items: z

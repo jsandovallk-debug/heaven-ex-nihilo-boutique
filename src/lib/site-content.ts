@@ -128,7 +128,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       },
       {
         title: "Completa tu pago",
-        text: "Crea tu cuenta o inicia sesión, revisa tu pedido, completa tus datos de envío y paga por Pago Móvil, Zelle o transferencia. Adjunta el comprobante.",
+        text: "Crea tu cuenta o inicia sesión, revisa tu pedido, completa tus datos de envío y elige uno de los métodos de pago habilitados. Adjunta el comprobante.",
       },
       {
         title: "Coordinamos tu envío",

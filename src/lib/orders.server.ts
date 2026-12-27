@@ -9,7 +9,7 @@ import {
   type OrderSummary,
   type RequestedLine,
 } from "./order-total";
-import { paymentMethodLabel, type PaymentMethodId } from "./payment-methods";
+import { availablePaymentMethod, type PaymentMethodId } from "./payment-methods";
 
 export interface NewOrderInput {
   userId: string;
@@ -42,7 +42,8 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
 
   const settingsRead = await supabaseAdmin.from("store_settings").select("*").maybeSingle();
   const settings = mapSettings(settingsRead.data);
-  if (!settings.paymentMethods.some((m) => m.id === input.method && m.enabled)) {
+  const method = availablePaymentMethod(settings.paymentMethods, input.method);
+  if (settingsRead.error || !method) {
     return { ok: false, error: "Ese método de pago no está disponible. Elige otro." };
   }
 
@@ -174,7 +175,7 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
         text: [
           `Pedido: ${id}`,
           `Total: ${totalText}`,
-          `Método: ${paymentMethodLabel(input.method)}`,
+          `Método: ${method.label}`,
           `Referencia: ${input.reference}`,
           "",
           itemsText,

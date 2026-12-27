@@ -130,7 +130,7 @@ function AdminCustomers() {
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
         Resumen de toda la tienda. Activos: pendientes o verificados. El total comprado incluye solo
-        pedidos verificados o enviados, separado por moneda.
+        pedidos verificados, enviados o entregados, separado por moneda.
       </p>
       <form key={q} onSubmit={submitSearch} className="mt-8 flex flex-wrap gap-3">
         <label className="min-w-0 flex-1 text-sm">

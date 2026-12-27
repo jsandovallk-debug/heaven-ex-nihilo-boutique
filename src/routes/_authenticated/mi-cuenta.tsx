@@ -229,7 +229,8 @@ function CustomerOrder({
             Total: {formatPrice(Number(order.total_amount), order.currency)}
           </p>
           <p className="mt-2">
-            {paymentMethodLabel(order.payment_method)} · Ref. {order.payment_reference}
+            {order.payment_method_label || paymentMethodLabel(order.payment_method)} · Ref.{" "}
+            {order.payment_reference}
           </p>
         </div>
         <div>

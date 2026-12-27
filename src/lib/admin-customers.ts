@@ -71,7 +71,7 @@ export function customersCsv(rows: AdminCustomer[]) {
     "Pedidos activos",
     "Pagos por verificar",
     "Compras verificadas",
-    "Total comprado (verificado o enviado)",
+    "Total comprado (verificado, enviado o entregado)",
     "Último pedido",
     "Diseños del taller",
   ];
