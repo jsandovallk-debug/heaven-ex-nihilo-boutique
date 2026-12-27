@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +9,8 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminImage } from "@/components/AdminImage";
+import { AdminVariantEditor } from "@/components/AdminVariantEditor";
+import type { VariantDraft } from "@/lib/admin-variants";
 import { supabase } from "@/integrations/supabase/client";
 import { slugify } from "@/lib/admin-orders";
 import { colorKey, productColors, validateVariantOptions } from "@/lib/product-variants";
@@ -20,15 +22,6 @@ export const Route = createFileRoute("/_authenticated/admin/prendas/$id")({
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
-
-interface VariantDraft {
-  key: string;
-  id: string | null;
-  size: string;
-  color: string;
-  colorHex: string;
-  stock: string;
-}
 
 interface ImageDraft {
   id: string | null;
@@ -327,12 +320,6 @@ function ProductForm({ row }: { row: ProductRow | null }) {
     if (fileInput.current) fileInput.current.value = "";
   };
 
-  const updateVariant = (key: string, patch: Partial<VariantDraft>) =>
-    setDraft((d) => ({
-      ...d,
-      variants: d.variants.map((v) => (v.key === key ? { ...v, ...patch } : v)),
-    }));
-
   const busy = save.isPending || remove.isPending;
 
   return (
@@ -454,80 +441,15 @@ function ProductForm({ row }: { row: ProductRow | null }) {
         </p>
       </fieldset>
 
-      <fieldset className="mt-12">
-        <legend className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
-          Colores, tallas e inventario
-        </legend>
-        <ul className="mt-5 space-y-3">
-          {draft.variants.map((variant, index) => (
-            <li
-              key={variant.key}
-              className="grid grid-cols-2 items-end gap-3 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,0.7fr)_minmax(0,0.7fr)_auto]"
-            >
-              <div className="space-y-2 min-w-0">
-                <Label htmlFor={`color-${variant.key}`}>Color {index + 1} (opcional)</Label>
-                <Input id={`color-${variant.key}`} value={variant.color} maxLength={40} placeholder="Negro, Blanco…"
-                  onChange={(e) => updateVariant(variant.key, { color: e.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor={`swatch-${variant.key}`}>Muestra {index + 1}</Label>
-                <Input id={`swatch-${variant.key}`} type="color" className="h-10 w-16 p-1"
-                  value={variant.colorHex || "#000000"}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    setDraft((d) => ({ ...d, variants: d.variants.map((v) =>
-                      v.key === variant.key || (variant.color.trim() && colorKey(v.color) === colorKey(variant.color))
-                        ? { ...v, colorHex: value } : v) }));
-                  }} />
-                {variant.colorHex && <button type="button" className="text-xs underline" onClick={() => updateVariant(variant.key, { colorHex: "" })}>Sin muestra</button>}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor={`size-${variant.key}`}>Talla {index + 1}</Label>
-                <Input
-                  id={`size-${variant.key}`}
-                  value={variant.size}
-                  maxLength={30}
-                  onChange={(e) => updateVariant(variant.key, { size: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor={`stock-${variant.key}`}>Existencias</Label>
-                <Input
-                  id={`stock-${variant.key}`}
-                  inputMode="numeric"
-                  value={variant.stock}
-                  onChange={(e) => updateVariant(variant.key, { stock: e.target.value })}
-                />
-              </div>
-              <button
-                type="button"
-                aria-label={`Quitar talla ${variant.size || index + 1}`}
-                onClick={() =>
-                  setDraft({
-                    ...draft,
-                    variants: draft.variants.filter((v) => v.key !== variant.key),
-                  })
-                }
-                className="inline-flex size-9 items-center justify-center border border-border hover:border-foreground"
-              >
-                <Trash2 className="size-4" />
-              </button>
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          onClick={() =>
-            setDraft({
-              ...draft,
-              variants: [...draft.variants, { key: newKey(), id: null, size: "", color: "", colorHex: "", stock: "0" }],
-            })
-          }
-          className="mt-4 inline-flex items-center gap-2 text-sm underline underline-offset-4"
-        >
-          <Plus className="size-4" /> Agregar variante
-        </button>
-      </fieldset>
+      <AdminVariantEditor
+        variants={draft.variants}
+        onChange={(variants) => setDraft((d) => ({ ...d, variants }))}
+        onRenameColor={(previous, next) => setDraft((d) => ({
+          ...d,
+          variants: d.variants.map((v) => colorKey(v.color) === colorKey(previous) ? { ...v, color: next } : v),
+          images: d.images.map((image) => colorKey(previous) && colorKey(image.color) === colorKey(previous) ? { ...image, color: next.trim() } : image),
+        }))}
+      />
 
       <fieldset className="mt-12">
         <legend className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Fotos</legend>
@@ -546,7 +468,7 @@ function ProductForm({ row }: { row: ProductRow | null }) {
                   />
                 </div>
                 <Label htmlFor={`photo-color-${index}`} className="mt-3 block text-xs">Color de foto {index + 1}</Label>
-                <Select value={image.color || "__general__"}
+                <Select key={image.color} value={image.color || "__general__"}
                   onValueChange={(value) => setDraft((d) => ({ ...d, images: d.images.map((i) => i.path === image.path ? { ...i, color: value === "__general__" ? "" : value } : i) }))}>
                   <SelectTrigger id={`photo-color-${index}`} className="mt-2 w-full"><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value="__general__">General · todos los colores</SelectItem>

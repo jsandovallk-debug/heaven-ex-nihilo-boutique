@@ -44,3 +44,5 @@
 
 - [x] Añadir variantes de color y talla, muestras y fotos asignadas desde Administración → Prendas.
 - [x] Compartir selección y fotos por color en catálogo, prenda, taller, carrito y pedidos; verificar reglas y recorridos con datos simulados sin modificar prendas reales.
+
+- [x] Simplificar Administración → Prendas con tallas únicas y bloques de existencias por color; verificar escritorio, teléfono y guardado simulado sin modificar prendas reales.
