@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mapSettings } from "@/lib/catalog";
-import { DEFAULT_SITE_CONTENT, parseSiteContent, pickFeatured } from "@/lib/site-content";
+import { DEFAULT_SITE_CONTENT, parseSiteContent, pickFeatured, pickHeroLogo, savedLogoPaths } from "@/lib/site-content";
 
 describe("page content edited in Ajustes", () => {
   it("keeps the current page texts until the owner changes them", () => {
@@ -57,5 +57,49 @@ describe("page content edited in Ajustes", () => {
     expect(pickFeatured(products, "b")?.id).toBe("b");
     expect(pickFeatured(products, "missing")?.id).toBe("a");
     expect(pickFeatured(products, null)?.id).toBe("a");
+  });
+
+  it("changes the collection logo without changing the brand logo", () => {
+    const brand = { path: "brand/main.png", width: 526, height: 166 };
+    const collection = { path: "brand/collection.webp", width: 600, height: 200 };
+    const site = parseSiteContent({ appearance: { logo: brand }, hero: { logo: collection } });
+    expect(pickHeroLogo(site)).toEqual(collection);
+    expect(site.appearance.logo).toEqual(brand);
+    expect(savedLogoPaths(site)).toEqual([brand.path, collection.path]);
+  });
+
+  it("returns to the main logo when the collection logo is removed", () => {
+    const brand = { path: "brand/main.png", width: 526, height: 166 };
+    const site = parseSiteContent({ appearance: { logo: brand }, hero: { logo: null } });
+    expect(pickHeroLogo(site)).toEqual(brand);
+    expect(savedLogoPaths(site)).toEqual([brand.path]);
+    expect(pickHeroLogo(parseSiteContent({}))).toBeNull();
+  });
+
+  it("saves cover visibility without hiding the brand logo", () => {
+    const brand = { path: "brand/main.png", width: 526, height: 166 };
+    const site = parseSiteContent({ appearance: { logo: brand }, hero: { logoEnabled: false } });
+    expect(site.hero.logoEnabled).toBe(false);
+    expect(site.appearance.logo).toEqual(brand);
+    expect(parseSiteContent({}).hero.logoEnabled).toBe(true);
+  });
+
+  it("keeps the chosen cover size and falls back to the existing size", () => {
+    expect(parseSiteContent({ hero: { logoSize: "small" } }).hero.logoSize).toBe("small");
+    expect(parseSiteContent({ hero: { logoSize: "large" } }).hero.logoSize).toBe("large");
+    expect(parseSiteContent({ hero: { logoSize: "invalid" } }).hero.logoSize).toBe("medium");
+  });
+
+  it("never makes an unrelated file public as a collection logo", () => {
+    const site = parseSiteContent({ hero: { logo: { path: "private/design.png", width: 400, height: 120 } } });
+    expect(site.hero.logo).toBeNull();
+    expect(savedLogoPaths(site)).toEqual([]);
+  });
+
+  it("retains a file still referenced by either logo", () => {
+    const brand = { path: "brand/shared.png", width: 526, height: 166 };
+    const before = parseSiteContent({ appearance: { logo: brand }, hero: { logo: brand } });
+    const after = parseSiteContent({ hero: { logo: brand } });
+    expect(savedLogoPaths(before).filter((path) => !savedLogoPaths(after).includes(path))).toEqual([]);
   });
 });

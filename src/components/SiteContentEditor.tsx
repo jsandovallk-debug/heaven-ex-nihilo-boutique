@@ -88,6 +88,7 @@ export function HeroFields({
   };
   return (
     <>
+      <HeroLogoFields site={site} onChange={onChange} />
       <fieldset className="space-y-5">
         <legend className={legendClass}>Titular y botones</legend>
         <div className="pt-3">
@@ -212,6 +213,73 @@ const LOGO_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/webp": "webp",
 };
+
+function HeroLogoFields({ site, onChange }: EditorProps) {
+  const patch = usePatch({ site, onChange });
+  const [uploading, setUploading] = useState(false);
+  const custom = site.hero.logo ?? site.appearance.logo;
+  const upload = async (file: File) => {
+    const extension = LOGO_TYPES[file.type];
+    if (!extension) {
+      toast.error("Sube el logo en PNG, JPG o WebP.");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("El logo no puede pesar más de 2 MB.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const bitmap = await createImageBitmap(file);
+      const size = { width: bitmap.width, height: bitmap.height };
+      bitmap.close();
+      const path = `brand/collection-${crypto.randomUUID()}.${extension}`;
+      const { error } = await supabase.storage.from("product-images").upload(path, file, { contentType: file.type });
+      if (error) throw error;
+      patch("hero", { logo: { path, ...size } });
+      toast.success("Logo de portada cargado. Guarda los ajustes para publicarlo.");
+    } catch {
+      toast.error("No se pudo subir el logo. Intenta de nuevo.");
+    } finally {
+      setUploading(false);
+    }
+  };
+  return (
+    <fieldset className="space-y-5">
+      <legend className={legendClass}>Logo de la colección · solo en portada</legend>
+      <p className={`${hintClass} pt-3`}>Cambia el logo grande por el de tu colección sin modificar el de la barra superior ni el pie de página. Los cambios se publican al guardar los ajustes.</p>
+      <Toggle id="heroLogoEnabled" label="Mostrar el logo en la portada" checked={site.hero.logoEnabled} onChange={(logoEnabled) => patch("hero", { logoEnabled })} />
+      <div className="grid gap-5 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-center">
+        <div className="grid h-28 place-items-center border border-border p-4">
+          {custom ? <AdminImage path={custom.path} alt="Vista previa del logo de portada" className="max-h-full max-w-full object-contain" /> : <img src={logo.url} width={526} height={166} alt="Vista previa del logo de portada" className="max-h-full max-w-full object-contain" />}
+        </div>
+        <div className="space-y-3">
+          <Label htmlFor="heroLogoFile">Subir logo de colección</Label>
+          <Input id="heroLogoFile" type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void upload(file);
+          }} />
+          <p className={hintClass}>PNG, JPG o WebP de hasta 2 MB. Recomendado: fondo transparente.</p>
+          {uploading && <p role="status" className="inline-flex items-center gap-2 text-sm"><Loader2 className="size-4 animate-spin" /> Subiendo logo de portada…</p>}
+          {site.hero.logo && <button type="button" disabled={uploading} className={addButton} onClick={() => patch("hero", { logo: null })}>Usar el logo principal</button>}
+          {!site.hero.logo && <p className={hintClass}>La portada está usando el logo principal de la marca.</p>}
+        </div>
+      </div>
+      <Field id="heroLogoSize" label="Tamaño del logo de portada">
+        <Select value={site.hero.logoSize} onValueChange={(value) => patch("hero", { logoSize: value === "small" || value === "large" ? value : "medium" })}>
+          <SelectTrigger id="heroLogoSize" className="max-w-xs"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="small">Pequeño</SelectItem>
+            <SelectItem value="medium">Mediano · tamaño actual</SelectItem>
+            <SelectItem value="large">Grande</SelectItem>
+          </SelectContent>
+        </Select>
+      </Field>
+      {!site.hero.logoEnabled && <p className={hintClass}>El logo no se mostrará en la portada; los demás logos de la tienda seguirán visibles.</p>}
+    </fieldset>
+  );
+}
 
 export function AppearanceFields({ site, onChange }: EditorProps) {
   const patch = usePatch({ site, onChange });

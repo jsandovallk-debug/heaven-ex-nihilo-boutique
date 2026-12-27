@@ -7,7 +7,7 @@ import {
   type Product,
   type StoreSettings,
 } from "./catalog";
-import { parseSiteContent } from "./site-content";
+import { parseSiteContent, savedLogoPaths } from "./site-content";
 
 /** Server client for public reads: runs as a visitor, so only published data is visible. */
 export function publicClient() {
@@ -74,5 +74,5 @@ export async function isPublicImage(path: string): Promise<boolean> {
   const photo = await client.from("product_images").select("id").eq("path", path).limit(1);
   if (photo.data?.length) return true;
   const settings = await client.from("store_settings").select("site_content").maybeSingle();
-  return parseSiteContent(settings.data?.site_content).appearance.logo?.path === path;
+  return savedLogoPaths(parseSiteContent(settings.data?.site_content)).includes(path);
 }

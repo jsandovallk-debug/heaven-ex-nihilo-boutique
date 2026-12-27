@@ -69,7 +69,7 @@ function Index() {
           <p className="mb-10 text-xs uppercase tracking-[0.18em] text-muted-foreground">
             {settings.homeEyebrow || `${settings.brandName} / Colección`}
           </p>
-          <BrandLogo className="mb-7 w-full max-w-[460px]" />
+          <BrandLogo cover className={`mb-7 w-full ${hero.logoSize === "small" ? "max-w-[300px]" : hero.logoSize === "large" ? "max-w-[560px]" : "max-w-[460px]"}`} />
           <h1 className="whitespace-pre-line text-[clamp(2.7rem,5vw,4.6rem)] leading-[1.02]">
             {hero.headline}
           </h1>

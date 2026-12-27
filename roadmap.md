@@ -33,3 +33,6 @@
 
 - [x] Control completo de la página desde Ajustes: portada, franja, logo y apariencia, secciones, redes y pie.
 - [x] Verificar guardado desde el panel y su efecto en la tienda, escritorio y teléfono.
+
+- [x] Añadir logo de colección independiente en Ajustes → Portada, con tamaño, visibilidad y vuelta al principal.
+- [x] Verificar controles y vista de portada en escritorio/teléfono con guardado y subida simulados, sin modificar los ajustes reales de la tienda.

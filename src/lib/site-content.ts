@@ -16,6 +16,9 @@ export interface SiteLogo {
 }
 export interface SiteContent {
   hero: {
+    logo: SiteLogo | null;
+    logoEnabled: boolean;
+    logoSize: "small" | "medium" | "large";
     headline: string;
     primaryLabel: string;
     secondaryLabel: string;
@@ -56,6 +59,9 @@ export const MAX_MESSAGES = 8;
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   hero: {
+    logo: null,
+    logoEnabled: true,
+    logoSize: "medium",
     headline: "Tu estilo.\nDesde cero.",
     primaryLabel: "Armar mi pedido",
     secondaryLabel: "Personalizar prenda",
@@ -193,6 +199,9 @@ export function parseSiteContent(raw: unknown): SiteContent {
 
   return {
     hero: {
+      logo: logo(hero["logo"]),
+      logoEnabled: flag(hero["logoEnabled"], d.hero.logoEnabled),
+      logoSize: hero["logoSize"] === "small" || hero["logoSize"] === "large" ? hero["logoSize"] : "medium",
       headline: required(hero["headline"], d.hero.headline, 80),
       primaryLabel: required(hero["primaryLabel"], d.hero.primaryLabel, 40),
       secondaryLabel: required(hero["secondaryLabel"], d.hero.secondaryLabel, 40),
@@ -239,6 +248,16 @@ export function parseSiteContent(raw: unknown): SiteContent {
       facebook: link(footer["facebook"]),
     },
   };
+}
+
+/** Only the saved brand and collection logos can be served publicly. */
+export function savedLogoPaths(site: SiteContent): string[] {
+  return [...new Set([site.appearance.logo?.path, site.hero.logo?.path].filter((path): path is string => Boolean(path)))];
+}
+
+/** A collection logo overrides the brand only on the cover. */
+export function pickHeroLogo(site: SiteContent): SiteLogo | null {
+  return site.hero.logo ?? site.appearance.logo;
 }
 
 /** The garment shown on the cover: the one the owner picked, or the first of the catalog. */

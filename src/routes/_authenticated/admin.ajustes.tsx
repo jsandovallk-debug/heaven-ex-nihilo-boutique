@@ -21,7 +21,7 @@ import {
   HeroFields,
   SectionFields,
 } from "@/components/SiteContentEditor";
-import { isSafeLink, parseSiteContent } from "@/lib/site-content";
+import { isSafeLink, parseSiteContent, savedLogoPaths } from "@/lib/site-content";
 
 export const Route = createFileRoute("/_authenticated/admin/ajustes")({
   head: () => ({
@@ -165,10 +165,11 @@ function SettingsForm({
         })
         .eq("id", true);
       if (error) throw error;
-      // A replaced logo is no longer shown anywhere: drop its file.
-      const previous = initial.site.appearance.logo?.path;
-      if (previous && previous !== draft.site.appearance.logo?.path) {
-        await supabase.storage.from("product-images").remove([previous]);
+      // Keep a file when either saved logo still references it.
+      const current = savedLogoPaths(parseSiteContent(draft.site));
+      const replaced = savedLogoPaths(initial.site).filter((path) => !current.includes(path));
+      if (replaced.length) {
+        await supabase.storage.from("product-images").remove(replaced);
       }
     },
     onSuccess: async () => {
