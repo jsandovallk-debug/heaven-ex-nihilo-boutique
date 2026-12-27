@@ -38,3 +38,6 @@
 
 - [x] Añadir logo de colección independiente en Ajustes → Portada, con tamaño, visibilidad y vuelta al principal.
 - [x] Verificar controles y vista de portada en escritorio/teléfono con guardado y subida simulados, sin modificar los ajustes reales de la tienda.
+
+- [x] Añadir aviso de copyright con el año actual en el pie de página, editable desde Ajustes → Redes y pie.
+- [x] Verificar la línea de copyright en la tienda, escritorio y teléfono.

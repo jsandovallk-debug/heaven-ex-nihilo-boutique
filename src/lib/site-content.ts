@@ -51,7 +51,7 @@ export interface SiteContent {
     adviceText: string;
     buttonLabel: string;
   };
-  footer: { text: string; instagram: string; tiktok: string; facebook: string };
+  footer: { text: string; copyright: string; instagram: string; tiktok: string; facebook: string };
 }
 
 export const MAX_STEPS = 6;
@@ -118,7 +118,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       "Confirma con nosotros tu destino, la agencia de recepción y el costo de envío. Así tendrás toda la información antes de completar tu compra.",
     buttonLabel: "Consultar envío",
   },
-  footer: { text: "Tienda en línea", instagram: "", tiktok: "", facebook: "" },
+  footer: { text: "Tienda en línea", copyright: "", instagram: "", tiktok: "", facebook: "" },
 };
 
 type Bag = Record<string, unknown>;
@@ -243,6 +243,7 @@ export function parseSiteContent(raw: unknown): SiteContent {
     },
     footer: {
       text: text(footer["text"], d.footer.text, 120),
+      copyright: text(footer["copyright"], d.footer.copyright, 160),
       instagram: link(footer["instagram"]),
       tiktok: link(footer["tiktok"]),
       facebook: link(footer["facebook"]),
@@ -258,6 +259,11 @@ export function savedLogoPaths(site: SiteContent): string[] {
 /** A collection logo overrides the brand only on the cover. */
 export function pickHeroLogo(site: SiteContent): SiteLogo | null {
   return site.hero.logo ?? site.appearance.logo;
+}
+
+/** The copyright line: the owner's own text, or the automatic one with the current year. */
+export function footerCopyright(site: SiteContent, brandName: string, year: number): string {
+  return site.footer.copyright.trim() || `© ${year} ${brandName}. Todos los derechos reservados.`;
 }
 
 /** The garment shown on the cover: the one the owner picked, or the first of the catalog. */

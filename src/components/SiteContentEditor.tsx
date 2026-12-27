@@ -749,6 +749,19 @@ export function FooterFields({ site, onChange }: EditorProps) {
           onChange={(e) => patch("footer", { text: e.target.value })}
         />
       </Field>
+      <Field
+        id="footerCopyright"
+        label="Aviso de copyright"
+        hint={`Vacío = se muestra automáticamente con el año actual y el nombre de tu marca: © ${new Date().getFullYear()} Tu marca. Todos los derechos reservados.`}
+      >
+        <Input
+          id="footerCopyright"
+          maxLength={160}
+          placeholder={`© ${new Date().getFullYear()} Heaven Ex Nihilo. Todos los derechos reservados.`}
+          value={footer.copyright}
+          onChange={(e) => patch("footer", { copyright: e.target.value })}
+        />
+      </Field>
     </fieldset>
   );
 }

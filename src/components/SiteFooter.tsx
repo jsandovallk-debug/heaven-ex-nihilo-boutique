@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useSettings } from "@/hooks/useSettings";
 import { BrandLogo } from "@/components/BrandLogo";
+import { footerCopyright } from "@/lib/site-content";
 
 export function SiteFooter() {
   const { brandName, brandTagline, site } = useSettings();
@@ -50,8 +51,13 @@ export function SiteFooter() {
           </Link>
         </nav>
       </div>
-      <div className="border-t border-border px-5 py-5 text-[10px] uppercase tracking-[0.15em] sm:px-10">
-        {[brandName, site.footer.text].filter(Boolean).join(" / ")}
+      <div className="border-t border-border px-5 py-5 sm:px-10">
+        <p className="text-[10px] uppercase tracking-[0.15em]">
+          {[brandName, site.footer.text].filter(Boolean).join(" / ")}
+        </p>
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          {footerCopyright(site, brandName, new Date().getFullYear())}
+        </p>
       </div>
     </footer>
   );

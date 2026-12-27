@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { mapSettings } from "@/lib/catalog";
-import { DEFAULT_SITE_CONTENT, parseSiteContent, pickFeatured, pickHeroLogo, savedLogoPaths } from "@/lib/site-content";
+import {
+  DEFAULT_SITE_CONTENT,
+  footerCopyright,
+  parseSiteContent,
+  pickFeatured,
+  pickHeroLogo,
+  savedLogoPaths,
+} from "@/lib/site-content";
 
 describe("page content edited in Ajustes", () => {
   it("keeps the current page texts until the owner changes them", () => {
@@ -101,5 +108,18 @@ describe("page content edited in Ajustes", () => {
     const before = parseSiteContent({ appearance: { logo: brand }, hero: { logo: brand } });
     const after = parseSiteContent({ hero: { logo: brand } });
     expect(savedLogoPaths(before).filter((path) => !savedLogoPaths(after).includes(path))).toEqual([]);
+  });
+
+  it("shows the copyright with the current year, or the owner's own text", () => {
+    expect(footerCopyright(parseSiteContent({}), "Heaven Ex Nihilo", 2026)).toBe(
+      "© 2026 Heaven Ex Nihilo. Todos los derechos reservados.",
+    );
+    expect(
+      footerCopyright(
+        parseSiteContent({ footer: { copyright: "  Hecho en Caracas.  " } }),
+        "Heaven Ex Nihilo",
+        2026,
+      ),
+    ).toBe("Hecho en Caracas.");
   });
 });
