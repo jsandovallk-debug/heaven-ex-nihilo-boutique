@@ -40,8 +40,8 @@ function AdminWorkshop() {
       <h1 className="text-4xl">Taller</h1>
       <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
         Usa las mismas prendas e inventario de la tienda. Habilita una pieza de la colección o crea
-        una prenda en blanco exclusiva del taller; define su recargo fijo y sube fotos de frente y
-        espalda.
+        una prenda en blanco exclusiva del taller; define sus recargos para uno o ambos lados y sube
+        fotos de frente y espalda.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
@@ -86,8 +86,12 @@ function AdminWorkshop() {
                 </p>
               </div>
               <p className="text-sm">
-                Prenda: {formatPrice(p.price)} · Recargo:{" "}
+                Prenda: {formatPrice(p.price)} · Un lado:{" "}
                 {p.customizationPrice == null ? "Por definir" : formatPrice(p.customizationPrice)}
+                {" · Ambos lados: "}
+                {p.customizationBothPrice == null
+                  ? "No habilitado"
+                  : formatPrice(p.customizationBothPrice)}
               </p>
             </Link>
           </li>

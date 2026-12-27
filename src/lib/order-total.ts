@@ -16,6 +16,7 @@ export interface CatalogVariant {
   stock?: number;
   customizationEnabled?: boolean;
   customizationPrice?: number | null;
+  customizationBothPrice?: number | null;
   workshopOnly?: boolean;
 }
 
@@ -35,7 +36,11 @@ export interface OrderSummary {
 }
 
 /** Prices always come from the store catalog, never from what the browser sent. */
-export function buildOrder(requested: RequestedLine[], catalog: CatalogVariant[]): OrderSummary {
+export function buildOrder(
+  requested: RequestedLine[],
+  catalog: CatalogVariant[],
+  bothSideDesignIds: ReadonlySet<string> = new Set(),
+): OrderSummary {
   if (requested.length === 0) throw new Error("El pedido está vacío.");
   const byId = new Map(catalog.map((v) => [v.id, v]));
   const lines: OrderLine[] = [];
@@ -60,7 +65,14 @@ export function buildOrder(requested: RequestedLine[], catalog: CatalogVariant[]
       throw new Error("Esta prenda no admite personalización.");
     const base = Number.parseFloat(variant.amount);
     const unitCents = Math.round(
-      (line.designId ? personalizedPrice(base, variant.customizationPrice) : base) * 100,
+      (line.designId
+        ? personalizedPrice(
+            base,
+            bothSideDesignIds.has(line.designId)
+              ? variant.customizationBothPrice
+              : variant.customizationPrice,
+          )
+        : base) * 100,
     );
     if (currency && currency !== variant.currencyCode)
       throw new Error("Monedas distintas en el pedido.");

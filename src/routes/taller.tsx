@@ -5,7 +5,14 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { workshopProductsOptions } from "@/lib/catalog-queries";
 import { imageUrl } from "@/lib/catalog";
-import { DESIGN_TYPES, MAX_DESIGN_BYTES, personalizedPrice, validateDesign } from "@/lib/workshop";
+import {
+  DESIGN_TYPES,
+  personalizedPrice,
+  validateDesign,
+  emptyWorkshopDrafts,
+  updateWorkshopSide,
+  type SideDraft,
+} from "@/lib/workshop";
 import { saveWorkshopDesign } from "@/lib/workshop.functions";
 import { useCartStore } from "@/stores/cartStore";
 import { useSettings } from "@/hooks/useSettings";
@@ -57,12 +64,19 @@ function Workshop() {
   const [variantId, setVariantId] = useState("");
   const variant = product?.variants.find((v) => v.id === variantId);
   const [side, setSide] = useState<"front" | "back">("front");
-  const [x, setX] = useState(50);
-  const [y, setY] = useState(45);
-  const [width, setWidth] = useState(25);
-  const [notes, setNotes] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState("");
+  const [drafts, setDrafts] = useState(emptyWorkshopDrafts);
+  const { x, y, width, notes, file } = drafts[side];
+  const updateSide = (patch: Partial<SideDraft>) => {
+    setDrafts((current) => updateWorkshopSide(current, side, patch));
+    setSaved(false);
+  };
+  const setX = (x: number) => updateSide({ x });
+  const setY = (y: number) => updateSide({ y });
+  const setWidth = (width: number) => updateSide({ width });
+  const setNotes = (notes: string) => updateSide({ notes });
+  const setFile = (file: File | null) => updateSide({ file });
+  const [previewImage, setPreviewImage] = useState<{ file: File; url: string } | null>(null);
+  const preview = previewImage?.file === file ? previewImage.url : "";
   const [saved, setSaved] = useState(false);
   const addItem = useCartStore((s) => s.addItem);
   const items = useCartStore((s) => s.items);
@@ -71,13 +85,12 @@ function Workshop() {
   const save = useServerFn(saveWorkshopDesign);
   const client = useQueryClient();
   useEffect(() => {
-    setSaved(false);
     if (!file || !file.type.startsWith("image/")) {
-      setPreview("");
+      setPreviewImage(null);
       return;
     }
     const url = URL.createObjectURL(file);
-    setPreview(url);
+    setPreviewImage({ file, url });
     return () => URL.revokeObjectURL(url);
   }, [file]);
   const mutation = useMutation({
@@ -107,19 +120,20 @@ function Workshop() {
     },
     onError: (error) => toast.error(error.message),
   });
-  const total =
-    product?.customizationPrice != null
-      ? personalizedPrice(product.price, product.customizationPrice)
-      : null;
+  const hasDesign = !!(drafts.front.file || drafts.back.file);
+  const both = !!(drafts.front.file && drafts.back.file);
+  const surcharge = both ? product?.customizationBothPrice : product?.customizationPrice;
+  const total = product && surcharge != null ? personalizedPrice(product.price, surcharge) : null;
   const photo = product?.images[side === "back" ? 1 : 0];
   const choose = (id: string) => {
     setVariantId("");
     setSaved(false);
-    setFile(null);
+    setDrafts(emptyWorkshopDrafts());
+    setSide("front");
     void navigate({ to: "/taller", search: { prenda: id } });
   };
   const submit = async () => {
-    if (!product || !variant || !file || total == null || saved) return;
+    if (!product || !variant || !hasDesign || total == null || saved) return;
     if (
       items.filter((i) => i.variantId === variant.id).reduce((sum, i) => sum + i.quantity, 0) >=
       variant.stock
@@ -133,13 +147,23 @@ function Workshop() {
       return;
     }
     const data = new FormData();
-    data.set("file", file);
+    const primarySide = drafts.front.file ? "front" : "back";
+    const primary = drafts[primarySide];
+    if (!primary.file) return;
+    data.set("file", primary.file);
     data.set("variantId", variant.id);
-    data.set("side", side);
-    data.set("x", String(x));
-    data.set("y", String(y));
-    data.set("width", String(width));
-    data.set("notes", notes);
+    data.set("side", primarySide);
+    data.set("x", String(primary.x));
+    data.set("y", String(primary.y));
+    data.set("width", String(primary.width));
+    data.set("notes", primary.notes);
+    if (both && drafts.back.file) {
+      data.set("secondFile", drafts.back.file);
+      data.set("secondX", String(drafts.back.x));
+      data.set("secondY", String(drafts.back.y));
+      data.set("secondWidth", String(drafts.back.width));
+      data.set("secondNotes", drafts.back.notes);
+    }
     mutation.mutate({ data });
   };
   return (
@@ -182,14 +206,16 @@ function Workshop() {
                 <button
                   key={value}
                   type="button"
+                  disabled={mutation.isPending}
+                  aria-label={value === "front" ? "Frente" : "Espalda"}
                   aria-pressed={side === value}
                   onClick={() => {
                     setSide(value);
-                    setSaved(false);
                   }}
                   className={`rounded-full border px-5 py-2 text-sm ${side === value ? "bg-primary text-primary-foreground" : ""}`}
                 >
                   {value === "front" ? "Frente" : "Espalda"}
+                  {drafts[value].file ? " · ✓" : ""}
                 </button>
               ))}
             </div>
@@ -222,7 +248,9 @@ function Workshop() {
                   </svg>
                   <p className="absolute bottom-6 px-6 text-xs text-muted-foreground">
                     Guía de ubicación ·{" "}
-                    {product ? "Falta una foto de esta cara de la prenda" : "Selecciona una prenda"}
+                    {product
+                      ? `Falta la foto de ${side === "front" ? "frente" : "espalda"} de esta prenda`
+                      : "Selecciona una prenda"}
                   </p>
                 </div>
               )}
@@ -293,11 +321,22 @@ function Workshop() {
               )}
             </div>
             <div>
-              <h2 className="mb-4 text-xl font-bold">2 · Sube tu diseño</h2>
+              <h2 className="mb-4 text-xl font-bold">
+                2 · Diseño de {side === "front" ? "frente" : "espalda"}
+              </h2>
+              <p className="mb-4 text-sm text-muted-foreground">
+                Cada cara guarda su propio archivo y sus ajustes. Cambia entre Frente y Espalda para
+                personalizar uno o ambos lados.
+              </p>
+              <p className="mb-4 text-xs" aria-live="polite">
+                Frente: {drafts.front.file?.name ?? "Sin diseño"} · Espalda:{" "}
+                {drafts.back.file?.name ?? "Sin diseño"}
+              </p>
               <label htmlFor="workshop-file" className="text-sm">
                 Diseño listo · PNG, JPG, WebP o PDF (máx. 10 MB)
               </label>
               <Input
+                key={`${prenda}:${side}:${file?.name ?? "empty"}`}
                 id="workshop-file"
                 type="file"
                 className="mt-3"
@@ -322,6 +361,9 @@ function Workshop() {
               {file && (
                 <p className="mt-2 break-all text-xs">
                   {file.name} · {(file.size / (1024 * 1024)).toFixed(2)} MB
+                  <button type="button" className="ml-3 underline" onClick={() => setFile(null)}>
+                    Quitar diseño de {side === "front" ? "frente" : "espalda"}
+                  </button>
                 </p>
               )}
               <div className="mt-5 space-y-4">
@@ -395,12 +437,11 @@ function Workshop() {
                     <dd>{formatPrice(product.price)}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt>Personalización por unidad</dt>
-                    <dd>
-                      {product.customizationPrice == null
-                        ? "Por definir"
-                        : formatPrice(product.customizationPrice)}
-                    </dd>
+                    <dt>
+                      Personalización ·{" "}
+                      {both ? "Frente + Espalda" : drafts.back.file ? "Espalda" : "Un lado"}
+                    </dt>
+                    <dd>{surcharge == null ? "Por definir" : formatPrice(surcharge)}</dd>
                   </div>
                   {total != null && (
                     <div className="flex justify-between gap-4 border-t pt-3 font-bold">
@@ -419,13 +460,20 @@ function Workshop() {
               )}
               {product && total == null && (
                 <p className="mt-4 text-sm text-muted-foreground">
-                  Esta prenda estará disponible cuando se confirme su precio de personalización.
+                  {both
+                    ? "Aún no está definido el recargo de ambos lados. Quita un diseño para pedir un solo lado."
+                    : "Esta prenda estará disponible cuando se confirme su precio de personalización."}
                 </p>
               )}
               <button
                 type="button"
                 disabled={
-                  !hydrated || !variant || !file || total == null || mutation.isPending || saved
+                  !hydrated ||
+                  !variant ||
+                  !hasDesign ||
+                  total == null ||
+                  mutation.isPending ||
+                  saved
                 }
                 onClick={() => void submit()}
                 className="mt-5 w-full rounded-full bg-primary px-6 py-4 text-sm font-semibold text-primary-foreground disabled:opacity-40"

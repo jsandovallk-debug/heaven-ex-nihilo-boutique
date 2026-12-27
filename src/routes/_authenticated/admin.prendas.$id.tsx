@@ -38,6 +38,7 @@ interface Draft {
   isPublished: boolean;
   customizationEnabled: boolean;
   customizationPrice: string;
+  customizationBothPrice: string;
   workshopOnly: boolean;
   variants: VariantDraft[];
   images: ImageDraft[];
@@ -57,6 +58,7 @@ function draftFrom(row: ProductRow | null): Draft {
       isPublished: true,
       customizationEnabled: false,
       customizationPrice: "",
+      customizationBothPrice: "",
       workshopOnly: false,
       variants: ["S", "M", "L"].map((size) => ({ key: newKey(), id: null, size, stock: "0" })),
       images: [],
@@ -70,6 +72,8 @@ function draftFrom(row: ProductRow | null): Draft {
     isPublished: row.is_published,
     customizationEnabled: row.customization_enabled ?? false,
     customizationPrice: row.customization_price == null ? "" : String(row.customization_price),
+    customizationBothPrice:
+      row.customization_both_price == null ? "" : String(row.customization_both_price),
     workshopOnly: row.workshop_only ?? false,
     variants: [...row.product_variants]
       .sort((a, b) => a.position - b.position)
@@ -93,6 +97,12 @@ function validate(draft: Draft): string | null {
       Number(draft.customizationPrice) < 0)
   )
     return "Define el recargo fijo de personalización (puede ser 0).";
+  if (
+    draft.customizationBothPrice.trim() !== "" &&
+    (!Number.isFinite(Number(draft.customizationBothPrice)) ||
+      Number(draft.customizationBothPrice) < 0)
+  )
+    return "Escribe un recargo válido para ambos lados o déjalo vacío.";
   if (draft.workshopOnly && !draft.customizationEnabled)
     return "Una prenda exclusiva del taller debe admitir personalización.";
   if (draft.variants.length === 0) return "Agrega al menos una talla.";
@@ -119,6 +129,8 @@ async function saveProduct(
     customization_enabled: draft.customizationEnabled,
     customization_price:
       draft.customizationPrice.trim() === "" ? null : Number(draft.customizationPrice),
+    customization_both_price:
+      draft.customizationBothPrice.trim() === "" ? null : Number(draft.customizationBothPrice),
     workshop_only: draft.workshopOnly,
   };
 
@@ -402,7 +414,7 @@ function ProductForm({ row }: { row: ProductRow | null }) {
           Prenda base exclusiva del taller (no aparece en el catálogo)
         </label>
         <Label htmlFor="customization-price" className="mt-5 block">
-          Recargo fijo por unidad (US$)
+          Recargo por un lado · frente o espalda (US$)
         </Label>
         <Input
           id="customization-price"
@@ -413,6 +425,22 @@ function ProductForm({ row }: { row: ProductRow | null }) {
           value={draft.customizationPrice}
           onChange={(e) => setDraft({ ...draft, customizationPrice: e.target.value })}
         />
+        <Label htmlFor="customization-both-price" className="mt-5 block">
+          Recargo por ambos lados · frente + espalda (US$)
+        </Label>
+        <Input
+          id="customization-both-price"
+          className="mt-2"
+          type="number"
+          min="0"
+          step="0.01"
+          value={draft.customizationBothPrice}
+          onChange={(e) => setDraft({ ...draft, customizationBothPrice: e.target.value })}
+        />
+        <p className="mt-3 text-xs text-muted-foreground">
+          Es el recargo total por ambos lados, no se suma al de un lado. Déjalo vacío para ofrecer
+          solo un lado.
+        </p>
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
           El total es el precio de la prenda más este recargo por cada unidad. Usa el nombre o las
           tallas para indicar el color de las prendas base. En Fotos, coloca primero el frente y
@@ -481,7 +509,8 @@ function ProductForm({ row }: { row: ProductRow | null }) {
       <fieldset className="mt-12">
         <legend className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Fotos</legend>
         <p className="mt-3 text-sm text-muted-foreground">
-          La primera foto es la principal. JPG, PNG o WebP, hasta 5 MB.
+          La primera foto es Frente y la segunda es Espalda en el taller. JPG, PNG o WebP, hasta 5
+          MB.
         </p>
         {draft.images.length > 0 && (
           <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -494,9 +523,10 @@ function ProductForm({ row }: { row: ProductRow | null }) {
                     className="size-full object-cover"
                   />
                 </div>
+                {index === 1 && <p className="mt-2 text-xs font-semibold">Espalda</p>}
                 <div className="mt-2 flex justify-between gap-2 text-xs">
                   {index === 0 ? (
-                    <span className="text-muted-foreground">Principal</span>
+                    <span className="text-muted-foreground">Frente · Principal</span>
                   ) : (
                     <button
                       type="button"

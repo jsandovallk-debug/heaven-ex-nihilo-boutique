@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { placementSchema, personalizedPrice, validateDesign } from "@/lib/workshop";
+import {
+  placementSchema,
+  personalizedPrice,
+  validateDesign,
+  emptyWorkshopDrafts,
+  updateWorkshopSide,
+} from "@/lib/workshop";
 import { buildOrder } from "@/lib/order-total";
 import { cartItemKey, cartTotal, useCartStore } from "@/stores/cartStore";
 import { authDestination } from "@/lib/customer";
@@ -26,6 +32,47 @@ const catalog = [
   },
 ];
 describe("workshop", () => {
+  it("keeps each side's file and placement independent when changing the viewed side", () => {
+    const front = new File(["front"], "front.png", { type: "image/png" });
+    const back = new File(["back"], "back.png", { type: "image/png" });
+    let drafts = updateWorkshopSide(emptyWorkshopDrafts(), "front", {
+      file: front,
+      width: 35,
+      x: 40,
+      notes: "Pecho",
+    });
+    expect(drafts.back.file).toBeNull();
+    drafts = updateWorkshopSide(drafts, "back", { file: back, width: 50, y: 60, notes: "Espalda" });
+    expect(drafts.front).toMatchObject({ file: front, width: 35, x: 40, notes: "Pecho" });
+    expect(drafts.back).toMatchObject({ file: back, width: 50, y: 60, notes: "Espalda" });
+    drafts = updateWorkshopSide(drafts, "back", { file: null });
+    expect(drafts.front.file).toBe(front);
+    expect(drafts.back.file).toBeNull();
+  });
+  it("charges the separately configured both-side surcharge once per garment, not twice the single-side price", () => {
+    const order = buildOrder(
+      [{ variantId: "v1", quantity: 2, designId: "both" }],
+      [{ ...catalog[0]!, customizationBothPrice: 11 }],
+      new Set(["both"]),
+    );
+    expect(order.total).toBe(62);
+    expect(order.lines[0]?.unitPrice).toBe(31);
+  });
+  it("does not sell both sides without a configured price while single-side orders remain available", () => {
+    expect(() =>
+      buildOrder([{ variantId: "v1", quantity: 1, designId: "both" }], catalog, new Set(["both"])),
+    ).toThrow();
+    expect(buildOrder([{ variantId: "v1", quantity: 1, designId: "single" }], catalog).total).toBe(
+      27,
+    );
+    expect(
+      buildOrder(
+        [{ variantId: "v1", quantity: 1, designId: "both" }],
+        [{ ...catalog[0]!, customizationBothPrice: 0 }],
+        new Set(["both"]),
+      ).total,
+    ).toBe(20);
+  });
   it("charges the configured fixed surcharge for each personalized unit, not normal ones", () => {
     const order = buildOrder(
       [

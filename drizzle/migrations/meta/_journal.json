@@ -50,6 +50,13 @@
       "when": 1798349068791,
       "tag": "0006_customization_workshop",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798350092292,
+      "tag": "0007_workshop_two_sides",
+      "breakpoints": true
     }
   ]
 }

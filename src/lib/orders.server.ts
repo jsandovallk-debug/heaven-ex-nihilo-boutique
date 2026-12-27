@@ -48,7 +48,7 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
   const variantsRead = await supabaseAdmin
     .from("product_variants")
     .select(
-      "id, size, stock, products!inner(title, price, is_published, customization_enabled, customization_price, workshop_only)",
+      "id, size, stock, products!inner(title, price, is_published, customization_enabled, customization_price, customization_both_price, workshop_only)",
     )
     .in(
       "id",
@@ -69,14 +69,16 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
       stock: v.stock,
       customizationEnabled: v.products.customization_enabled,
       customizationPrice: v.products.customization_price,
+      customizationBothPrice: v.products.customization_both_price,
       workshopOnly: v.products.workshop_only,
     }));
 
+  const bothSideDesignIds = new Set<string>();
   const designIds = input.items.flatMap((i) => (i.designId ? [i.designId] : []));
   if (designIds.length) {
     const read = await supabaseAdmin
       .from("customization_designs")
-      .select("id,variant_id,user_id,order_id")
+      .select("id,variant_id,user_id,order_id,second_file_path")
       .in("id", designIds)
       .eq("user_id", input.userId)
       .is("order_id", null);
@@ -91,10 +93,13 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
     ) {
       return { ok: false, error: "Un diseño no está disponible para tu cuenta. Vuelve al taller." };
     }
+    for (const design of read.data ?? []) {
+      if (design.second_file_path) bothSideDesignIds.add(design.id);
+    }
   }
   let order: OrderSummary;
   try {
-    order = buildOrder(input.items, catalog);
+    order = buildOrder(input.items, catalog, bothSideDesignIds);
   } catch (error) {
     return {
       ok: false,

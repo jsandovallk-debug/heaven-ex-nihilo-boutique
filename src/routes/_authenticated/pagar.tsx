@@ -298,7 +298,11 @@ function Pagar() {
                   {item.designId && (
                     <p className="mt-1 break-words text-xs font-semibold">
                       Personalizada · {item.designName} ·{" "}
-                      {item.designSide === "back" ? "Espalda" : "Frente"}
+                      {item.designSide === "both"
+                        ? "Frente + Espalda"
+                        : item.designSide === "back"
+                          ? "Espalda"
+                          : "Frente"}
                     </p>
                   )}
                   {item.designNotes && (

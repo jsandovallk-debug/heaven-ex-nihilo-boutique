@@ -39,6 +39,12 @@ export type Database = {
           notes: string
           order_id: string | null
           product_id: string
+          second_file_name: string | null
+          second_file_path: string | null
+          second_notes: string | null
+          second_width: number | null
+          second_x: number | null
+          second_y: number | null
           side: string
           user_id: string
           variant_id: string
@@ -55,6 +61,12 @@ export type Database = {
           notes?: string
           order_id?: string | null
           product_id: string
+          second_file_name?: string | null
+          second_file_path?: string | null
+          second_notes?: string | null
+          second_width?: number | null
+          second_x?: number | null
+          second_y?: number | null
           side: string
           user_id: string
           variant_id: string
@@ -70,6 +82,12 @@ export type Database = {
           notes?: string
           order_id?: string | null
           product_id?: string
+          second_file_name?: string | null
+          second_file_path?: string | null
+          second_notes?: string | null
+          second_width?: number | null
+          second_x?: number | null
+          second_y?: number | null
           side?: string
           user_id?: string
           variant_id?: string
@@ -249,6 +267,7 @@ export type Database = {
         Row: {
           category: string
           created_at: string
+          customization_both_price: number | null
           customization_enabled: boolean
           customization_price: number | null
           description: string
@@ -264,6 +283,7 @@ export type Database = {
         Insert: {
           category?: string
           created_at?: string
+          customization_both_price?: number | null
           customization_enabled?: boolean
           customization_price?: number | null
           description?: string
@@ -278,6 +298,7 @@ export type Database = {
         Update: {
           category?: string
           created_at?: string
+          customization_both_price?: number | null
           customization_enabled?: boolean
           customization_price?: number | null
           description?: string

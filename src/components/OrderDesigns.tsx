@@ -26,7 +26,7 @@ export function OrderDesigns({ orderId }: { orderId: string }) {
     <section className="mt-6 rounded-xl border p-4">
       <h4 className="text-sm font-bold">Diseños personalizados</h4>
       {designs.data.map((d) => (
-        <div key={d.id} className="mt-4 text-sm">
+        <div key={`${d.id}:${d.side}`} className="mt-4 text-sm">
           <p className="break-all font-semibold">{d.file_name}</p>
           <p className="mt-2 text-xs text-muted-foreground">
             {d.side === "back" ? "Espalda" : "Frente"} · Tamaño {d.width}% · Horizontal {d.x}% ·
@@ -36,7 +36,7 @@ export function OrderDesigns({ orderId }: { orderId: string }) {
           <button
             type="button"
             disabled={download.isPending}
-            onClick={() => download.mutate({ data: { id: d.id } })}
+            onClick={() => download.mutate({ data: { id: d.id, second: d.second } })}
             className="mt-3 underline underline-offset-4"
           >
             Preparar descarga de {d.file_name}

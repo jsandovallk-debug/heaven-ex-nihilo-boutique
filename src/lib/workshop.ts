@@ -29,3 +29,19 @@ export type DesignDetails = {
   y: number;
   width: number;
 };
+
+export type SideDraft = { file: File | null; x: number; y: number; width: number; notes: string };
+export type WorkshopDrafts = Record<"front" | "back", SideDraft>;
+export function emptyWorkshopDrafts(): WorkshopDrafts {
+  return {
+    front: { file: null, x: 50, y: 45, width: 25, notes: "" },
+    back: { file: null, x: 50, y: 45, width: 25, notes: "" },
+  };
+}
+export function updateWorkshopSide(
+  drafts: WorkshopDrafts,
+  side: "front" | "back",
+  patch: Partial<SideDraft>,
+): WorkshopDrafts {
+  return { ...drafts, [side]: { ...drafts[side], ...patch } };
+}

@@ -8,7 +8,21 @@ export const saveWorkshopDesign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => {
     if (!(data instanceof FormData)) throw new Error("Solicitud inválida.");
+    const second = data.has("secondFile")
+      ? {
+          ...placementSchema.parse({
+            variantId: data.get("variantId"),
+            side: data.get("side") === "front" ? "back" : "front",
+            x: Number(data.get("secondX")),
+            y: Number(data.get("secondY")),
+            width: Number(data.get("secondWidth")),
+            notes: data.get("secondNotes"),
+          }),
+          file: validateDesign(data.get("secondFile")),
+        }
+      : null;
     return {
+      second,
       ...placementSchema.parse({
         variantId: data.get("variantId"),
         side: data.get("side"),
@@ -25,7 +39,7 @@ export const saveWorkshopDesign = createServerFn({ method: "POST" })
     const { data: variant, error } = await context.supabase
       .from("product_variants")
       .select(
-        "id, stock, product_id, products!inner(is_published, price, customization_enabled, customization_price)",
+        "id, stock, product_id, products!inner(is_published, price, customization_enabled, customization_price, customization_both_price)",
       )
       .eq("id", data.variantId)
       .single();
@@ -34,25 +48,44 @@ export const saveWorkshopDesign = createServerFn({ method: "POST" })
       !variant ||
       !variant.products.is_published ||
       !variant.products.customization_enabled ||
-      variant.products.customization_price == null ||
       variant.stock < 1
     )
       throw new Error("Esta prenda no está disponible para personalizar.");
+    const surcharge = data.second
+      ? variant.products.customization_both_price
+      : variant.products.customization_price;
+    if (surcharge == null)
+      throw new Error(
+        data.second
+          ? "Esta prenda aún no tiene precio para ambos lados. Usa solo un lado."
+          : "Esta prenda aún no tiene precio de personalización.",
+      );
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const id = crypto.randomUUID();
-    const ext =
-      data.file.type === "application/pdf"
-        ? "pdf"
-        : data.file.type === "image/png"
-          ? "png"
-          : data.file.type === "image/webp"
-            ? "webp"
-            : "jpg";
-    const path = `${context.userId}/${id}.${ext}`;
-    const upload = await supabaseAdmin.storage
-      .from("customization-designs")
-      .upload(path, await data.file.arrayBuffer(), { contentType: data.file.type });
-    if (upload.error) throw new Error("No pudimos subir el diseño. Intenta de nuevo.");
+    const uploadedPaths: string[] = [];
+    const uploadFile = async (file: File, suffix: string) => {
+      const ext =
+        file.type === "application/pdf"
+          ? "pdf"
+          : file.type === "image/png"
+            ? "png"
+            : file.type === "image/webp"
+              ? "webp"
+              : "jpg";
+      const path = `${context.userId}/${id}${suffix}.${ext}`;
+      const upload = await supabaseAdmin.storage
+        .from("customization-designs")
+        .upload(path, await file.arrayBuffer(), { contentType: file.type });
+      if (upload.error) {
+        if (uploadedPaths.length)
+          await supabaseAdmin.storage.from("customization-designs").remove(uploadedPaths);
+        throw new Error("No pudimos subir el diseño. Intenta de nuevo.");
+      }
+      uploadedPaths.push(path);
+      return path;
+    };
+    const path = await uploadFile(data.file, "");
+    const secondPath = data.second ? await uploadFile(data.second.file, "-second") : null;
     const saved = await supabaseAdmin.from("customization_designs").insert({
       id,
       user_id: context.userId,
@@ -65,9 +98,19 @@ export const saveWorkshopDesign = createServerFn({ method: "POST" })
       y: data.y,
       width: data.width,
       notes: data.notes,
+      ...(data.second && secondPath
+        ? {
+            second_file_path: secondPath,
+            second_file_name: data.second.file.name.slice(0, 200),
+            second_x: data.second.x,
+            second_y: data.second.y,
+            second_width: data.second.width,
+            second_notes: data.second.notes,
+          }
+        : {}),
     });
     if (saved.error) {
-      await supabaseAdmin.storage.from("customization-designs").remove([path]);
+      await supabaseAdmin.storage.from("customization-designs").remove(uploadedPaths);
       throw new Error("No pudimos guardar tu diseño.");
     }
     return {
@@ -75,10 +118,12 @@ export const saveWorkshopDesign = createServerFn({ method: "POST" })
       variantId: variant.id,
       productId: variant.product_id,
       basePrice: Number(variant.products.price),
-      side: data.side,
+      side: data.second ? "both" : data.side,
       notes: data.notes,
-      fileName: data.file.name.slice(0, 200),
-      surcharge: Number(variant.products.customization_price),
+      fileName: data.second
+        ? `${data.file.name.slice(0, 200)} + ${data.second.file.name.slice(0, 200)}`
+        : data.file.name.slice(0, 200),
+      surcharge: Number(surcharge),
     };
   });
 
@@ -89,28 +134,60 @@ export const getWorkshopDesigns = createServerFn({ method: "GET" })
     setResponseHeader("Cache-Control", "no-store");
     const read = await context.supabase
       .from("customization_designs")
-      .select("id,file_name,side,x,y,width,notes")
+      .select(
+        "id,file_name,side,x,y,width,notes,second_file_name,second_file_path,second_x,second_y,second_width,second_notes",
+      )
       .eq("order_id", data.orderId)
       .order("id");
     if (read.error) throw new Error("No pudimos leer los diseños.");
-    return read.data;
+    return read.data.flatMap((d) => [
+      {
+        id: d.id,
+        file_name: d.file_name,
+        side: d.side,
+        x: d.x,
+        y: d.y,
+        width: d.width,
+        notes: d.notes,
+        second: false,
+      },
+      ...(d.second_file_path
+        ? [
+            {
+              id: d.id,
+              file_name: d.second_file_name ?? "Diseño",
+              side: d.side === "front" ? "back" : "front",
+              x: d.second_x ?? 50,
+              y: d.second_y ?? 45,
+              width: d.second_width ?? 25,
+              notes: d.second_notes ?? "",
+              second: true,
+            },
+          ]
+        : []),
+    ]);
   });
 
 export const openWorkshopDesign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => z.object({ id: z.string().uuid() }).parse(data))
+  .inputValidator((data) =>
+    z.object({ id: z.string().uuid(), second: z.boolean().optional() }).parse(data),
+  )
   .handler(async ({ data, context }) => {
     setResponseHeader("Cache-Control", "no-store");
     const read = await context.supabase
       .from("customization_designs")
-      .select("file_path,file_name")
+      .select("file_path,file_name,second_file_path,second_file_name")
       .eq("id", data.id)
       .single();
     if (read.error || !read.data) throw new Error("No puedes ver este diseño.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const path = data.second ? read.data.second_file_path : read.data.file_path;
+    const name = data.second ? read.data.second_file_name : read.data.file_name;
+    if (!path || !name) throw new Error("Esta cara no tiene diseño.");
     const signed = await supabaseAdmin.storage
       .from("customization-designs")
-      .createSignedUrl(read.data.file_path, 300, { download: read.data.file_name });
+      .createSignedUrl(path, 300, { download: name });
     if (signed.error || !signed.data) throw new Error("No pudimos abrir el diseño.");
     return { url: signed.data.signedUrl };
   });

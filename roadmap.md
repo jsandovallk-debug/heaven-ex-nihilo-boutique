@@ -27,3 +27,6 @@
 - [x] Verificar cobro fijo, inventario compartido, privacidad y recorrido del taller.
 
 - [ ] Habilitar las prendas reales del taller, sus fotos frente/espalda y sus recargos — el usuario puede definirlos en Administración → Taller; no se inventaron precios ni prendas base.
+
+- [x] Diseños independientes por cara y recargo propio de ambos lados en el panel.
+- [x] Verificar vista por cara, archivos privados, cobro y compatibilidad con pedidos anteriores.
