@@ -36,7 +36,7 @@ export function SiteFooter() {
             </ul>
           )}
         </div>
-        <nav className="flex flex-wrap gap-6 text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground">
+        <nav className="flex flex-wrap gap-6 text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
           <Link to="/" className="hover:text-foreground">
             Inicio
           </Link>
