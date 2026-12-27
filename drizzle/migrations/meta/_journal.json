@@ -15,6 +15,13 @@
       "when": 1798342601636,
       "tag": "0001_admin_catalog_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798344940082,
+      "tag": "0002_lock_storage_reads",
+      "breakpoints": true
     }
   ]
 }

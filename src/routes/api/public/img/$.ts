@@ -6,11 +6,13 @@ export const Route = createFileRoute("/api/public/img/$")({
     handlers: {
       GET: async ({ params }) => {
         const path = params._splat ?? "";
-        if (!path || path.length > 300 || path.includes("..")) {
+        if (!path || path.length > 300 || !/^[\w-]+(\/[\w-]+)*\.(jpe?g|png|webp)$/i.test(path)) {
           return new Response("Not found", { status: 404 });
         }
-        const { publicClient } = await import("@/lib/catalog.server");
-        const { data, error } = await publicClient().storage.from("product-images").download(path);
+        // The bucket has no visitor read rule: this route is the only way to fetch a photo,
+        // one file at a time by its exact path, so nobody can list the bucket's contents.
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data, error } = await supabaseAdmin.storage.from("product-images").download(path);
         if (error || !data) return new Response("Not found", { status: 404 });
         return new Response(data, {
           headers: {
