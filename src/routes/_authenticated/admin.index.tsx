@@ -211,7 +211,7 @@ function AdminOrders() {
                   <p>
                     {order.shipping_state} · {order.shipping_city}
                   </p>
-                  <p>Entrega: {order.delivery_mode === "home" ? delivery.homeLabel : `${delivery.officeLabel} · ${order.carrier_name}`}</p>
+                  <p>Entrega: {[order.delivery_mode === "home" ? delivery.homeLabel : delivery.officeLabel, order.carrier_name].filter(Boolean).join(" · ")}</p>
                   {order.delivery_mode !== "home" && <p>Oficina: {order.zoom_office || "No indicada"}</p>}
                   {order.delivery_notes && <p className="whitespace-pre-line">{delivery.notesLabel}: {order.delivery_notes}</p>}
                   <p className="whitespace-pre-line break-words text-muted-foreground">

@@ -305,7 +305,7 @@ function CustomerDetail({ customer }: { customer: AdminCustomer }) {
             [customer.shipping_city, customer.shipping_state].filter(Boolean).join(" · "),
           ],
           ["Modalidad de entrega", customer.delivery_mode === "home" ? delivery.homeLabel : delivery.officeLabel],
-          ["Empresa de envío", customer.delivery_mode === "home" ? "No aplica" : delivery.carriers.find((c) => c.id === customer.carrier_id)?.name ?? "Empresa ya no disponible"],
+          ["Empresa de envío", delivery.carriers.find((c) => c.id === customer.carrier_id)?.name ?? (customer.carrier_id ? "Empresa ya no disponible" : "")],
           ["Oficina / agencia", customer.zoom_office],
           [delivery.notesLabel, customer.delivery_notes],
           ["Dirección de envío", customer.shipping_address],

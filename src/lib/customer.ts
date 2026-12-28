@@ -12,8 +12,9 @@ export const profileSchema = z.object({
   carrier_id: z.string().trim().max(80).default("zoom"),
   delivery_notes: z.string().trim().max(500).default(""),
 }).superRefine((data, ctx) => {
-  if (data.delivery_mode === "office" && (data.zoom_office.length < 2 || !data.carrier_id)) ctx.addIssue({ code: "custom", path: ["zoom_office"], message: "Elige la empresa e indica la oficina." });
-}).transform((data) => data.delivery_mode === "home" ? { ...data, carrier_id: "", zoom_office: "" } : data);
+  if (!data.carrier_id) ctx.addIssue({ code: "custom", path: ["carrier_id"], message: "Elige la empresa de envío." });
+  if (data.delivery_mode === "office" && data.zoom_office.length < 2) ctx.addIssue({ code: "custom", path: ["zoom_office"], message: "Indica la oficina de retiro." });
+}).transform((data) => data.delivery_mode === "home" ? { ...data, zoom_office: "" } : data);
 export function authDestination(value: unknown): "/pagar" | "/admin" | "/mi-cuenta" | "/taller" {
   return value === "/pagar" || value === "/admin" || value === "/taller" ? value : "/mi-cuenta";
 }

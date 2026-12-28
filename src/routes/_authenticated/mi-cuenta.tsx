@@ -237,7 +237,7 @@ function CustomerOrder({
           </p>
         </div>
         <div>
-          <h4 className="font-bold">{order.delivery_mode === "home" ? site.delivery.homeLabel : `Envío ${order.carrier_name}`}</h4>
+          <h4 className="font-bold">{order.delivery_mode === "home" ? [site.delivery.homeLabel, order.carrier_name].filter(Boolean).join(" · ") : `Envío ${order.carrier_name}`}</h4>
           <p className="mt-2">
             {order.shipping_state} · {order.shipping_city}
           </p>

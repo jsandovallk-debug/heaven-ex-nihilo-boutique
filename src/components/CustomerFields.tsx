@@ -9,7 +9,7 @@ export function CustomerFields({ profile }: { profile: Database["public"]["Table
   const { site } = useSettings();
   const delivery = site.delivery;
   const companies = delivery.carriers.filter((c) => c.enabled);
-  const [mode, setMode] = useState(profile.delivery_mode === "home" && delivery.homeEnabled || !companies.length && delivery.homeEnabled ? "home" : "office");
+  const [mode, setMode] = useState(profile.delivery_mode === "home" && delivery.homeEnabled ? "home" : "office");
   // Do not silently substitute a deleted company from a saved profile.
   const [carrier, setCarrier] = useState(companies.some((c) => c.id === profile.carrier_id) ? profile.carrier_id : "");
   const company = companies.find((c) => c.id === carrier);
@@ -32,27 +32,27 @@ export function CustomerFields({ profile }: { profile: Database["public"]["Table
         <Select value={mode} onValueChange={setMode}>
           <SelectTrigger id="delivery_mode"><SelectValue /></SelectTrigger>
           <SelectContent>
-            {companies.length > 0 && <SelectItem value="office">{delivery.officeLabel}</SelectItem>}
+            <SelectItem value="office">{delivery.officeLabel}</SelectItem>
             {delivery.homeEnabled && <SelectItem value="home">{delivery.homeLabel}</SelectItem>}
           </SelectContent>
         </Select>
         <input type="hidden" name="delivery_mode" value={mode} />
       </div>
-      {mode === "office" && <>
-        <div className="space-y-2">
-          <Label htmlFor="carrier_id">Empresa de envío</Label>
-          <Select value={carrier} onValueChange={setCarrier}>
-            <SelectTrigger id="carrier_id"><SelectValue placeholder="Elige una empresa" /></SelectTrigger>
-            <SelectContent>{companies.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
-          </Select>
-          {!company && <p className="text-xs text-muted-foreground">Elige una empresa disponible antes de guardar o pagar.</p>}
-        </div>
+      <div className="space-y-2">
+        <Label htmlFor="carrier_id">Empresa de envío</Label>
+        <Select value={carrier} onValueChange={setCarrier}>
+          <SelectTrigger id="carrier_id"><SelectValue placeholder="Elige una empresa" /></SelectTrigger>
+          <SelectContent>{companies.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+        </Select>
+        {!company && <p className="text-xs text-muted-foreground">{companies.length ? "Elige una empresa disponible antes de guardar o pagar." : "Ahora no hay empresas de envío disponibles. Escríbenos antes de pagar."}</p>}
+      </div>
+      {mode === "office" && (
         <div className="space-y-2">
           <Label htmlFor="zoom_office">Oficina / agencia de retiro</Label>
           <Input id="zoom_office" name="zoom_office" defaultValue={profile.zoom_office} required minLength={2} maxLength={200} />
         </div>
-      </>}
-      <input type="hidden" name="carrier_id" value={mode === "office" ? carrier : ""} />
+      )}
+      <input type="hidden" name="carrier_id" value={carrier} />
       {mode === "home" && <input type="hidden" name="zoom_office" value="" />}
       <div className="sm:col-span-2 space-y-2">
         <Label htmlFor="shipping_address">{mode === "home" ? "Dirección particular / domicilio" : "Dirección de la oficina / agencia"}</Label>

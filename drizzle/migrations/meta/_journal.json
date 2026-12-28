@@ -141,6 +141,13 @@
       "when": 1798418655363,
       "tag": "0019_delivery_choices",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798479273954,
+      "tag": "0020_home_delivery_requires_carrier",
+      "breakpoints": true
     }
   ]
 }

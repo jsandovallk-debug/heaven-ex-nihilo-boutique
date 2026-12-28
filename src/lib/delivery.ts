@@ -47,7 +47,8 @@ export function parseDelivery(raw: unknown): DeliverySettings {
   };
 }
 export function deliveryProblem(settings: DeliverySettings): string | null {
-  if (!settings.homeEnabled && !settings.carriers.some((c) => c.enabled)) return "Habilita al menos una empresa o la entrega a domicilio.";
+  // Both modalities ship through a company, so the list can never be left without an active one.
+  if (!settings.carriers.some((c) => c.enabled)) return "Habilita al menos una empresa de envío.";
   const ids = new Set<string>();
   for (const c of settings.carriers) {
     if (!c.name.trim()) return "Escribe el nombre de cada empresa o elimínala.";
@@ -58,5 +59,6 @@ export function deliveryProblem(settings: DeliverySettings): string | null {
   return null;
 }
 export function deliveryAvailable(settings: DeliverySettings, data: { delivery_mode: string; carrier_id: string }): boolean {
-  return data.delivery_mode === "home" ? settings.homeEnabled : data.delivery_mode === "office" && settings.carriers.some((c) => c.id === data.carrier_id && c.enabled);
+  const modeOpen = data.delivery_mode === "home" ? settings.homeEnabled : data.delivery_mode === "office";
+  return modeOpen && settings.carriers.some((c) => c.id === data.carrier_id && c.enabled);
 }
