@@ -59,7 +59,10 @@ export const submitOrder = createServerFn({ method: "POST" })
           "shipping_state",
           "shipping_city",
           "zoom_office",
-        ].map((key) => [key, text(key)]),
+          "delivery_mode",
+          "carrier_id",
+          "delivery_notes",
+        ].map((key) => [key, data.has(key) ? text(key) : undefined]),
       ),
     );
     const proof = data.get("proof");

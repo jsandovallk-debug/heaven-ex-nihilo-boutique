@@ -1,3 +1,5 @@
+import { mapSettings } from "./catalog";
+import { deliveryAvailable } from "./delivery";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
@@ -20,6 +22,8 @@ export const saveCustomerProfile = createServerFn({ method: "POST" })
   .inputValidator((data) => profileSchema.parse(data))
   .handler(async ({ data, context }) => {
     setResponseHeader("Cache-Control", "no-store");
+    const settings = await context.supabase.from("store_settings").select("*").maybeSingle();
+    if (settings.error || !deliveryAvailable(mapSettings(settings.data).site.delivery, data)) throw new Error("Esa opción de entrega ya no está disponible. Elige otra.");
     const { error } = await context.supabase
       .from("profiles")
       .upsert({ ...data, id: context.userId, updated_at: new Date().toISOString() });

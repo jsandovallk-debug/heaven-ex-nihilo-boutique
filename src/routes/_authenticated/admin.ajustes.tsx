@@ -1,3 +1,4 @@
+import { DeliveryFields } from "@/components/DeliveryFields";
 import { AboutFields } from "@/components/AboutFields";
 import { useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -154,7 +155,7 @@ function SettingsForm({
           home_eyebrow: draft.homeEyebrow.trim(),
           home_quote: draft.homeQuote.trim(),
           whatsapp_number: draft.whatsappNumber.trim(),
-          shipping_carrier: draft.shippingCarrier.trim(),
+          shipping_carrier: draft.site.delivery.carriers.filter((c) => c.enabled).map((c) => c.name.trim()).join(" · "),
           shipping_details: draft.shippingDetails.trim(),
           ...(initial.bcvRate == null
             ? { bs_rate: draft.bsRate.trim() === "" ? null : Number(draft.bsRate) }
@@ -214,6 +215,7 @@ function SettingsForm({
           <TabsTrigger value="marca">Quiénes somos</TabsTrigger>
           <TabsTrigger value="redes">Redes y pie</TabsTrigger>
           <TabsTrigger value="pagos">Pagos</TabsTrigger>
+          <TabsTrigger value="entrega">Envíos</TabsTrigger>
           <TabsTrigger value="pedidos">Pedidos</TabsTrigger>
           <TabsTrigger value="taller">Taller</TabsTrigger>
           <TabsTrigger value="buscadores">Buscadores</TabsTrigger>
@@ -271,14 +273,6 @@ function SettingsForm({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="shippingCarrier">Agencia de envío</Label>
-              <Input
-                id="shippingCarrier"
-                value={draft.shippingCarrier}
-                onChange={(e) => setDraft({ ...draft, shippingCarrier: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
               <Label htmlFor="shippingDetails">Condiciones de envío</Label>
               <Textarea
                 id="shippingDetails"
@@ -289,6 +283,9 @@ function SettingsForm({
               />
             </div>
           </fieldset>
+        </TabsContent>
+        <TabsContent value="entrega" className="mt-8 space-y-12">
+          <DeliveryFields site={draft.site} onChange={setSite} />
         </TabsContent>
         <TabsContent value="portada" className="mt-8 space-y-12">
           {products.isError && (
@@ -302,7 +299,7 @@ function SettingsForm({
             onChange={setSite}
             products={products.data ?? []}
             autoStats={[
-              draft.shippingCarrier.trim() || "sin agencia",
+              draft.site.delivery.carriers.filter((c) => c.enabled).map((c) => c.name).join(" · ") || "Domicilio",
               `${draft.paymentMethods.filter((m) => m.enabled).length} métodos`,
             ]}
           />

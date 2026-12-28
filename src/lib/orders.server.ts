@@ -1,3 +1,4 @@
+import { deliveryAvailable } from "./delivery";
 import { sendOwnerNotice } from "./owner-notice.server";
 import { formatOrderNumber } from "./order-number";
 import type { Json } from "@/integrations/supabase/types";
@@ -21,6 +22,9 @@ export interface NewOrderInput {
   shipping_state: string;
   shipping_city: string;
   zoom_office: string;
+  delivery_mode: "office" | "home";
+  carrier_id: string;
+  delivery_notes: string;
   name: string;
   phone: string;
   email: string;
@@ -48,6 +52,8 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
   if (settingsRead.error || !method) {
     return { ok: false, error: "Ese método de pago no está disponible. Elige otro." };
   }
+
+  if (!deliveryAvailable(settings.site.delivery, input)) return { ok: false, error: "La opción de entrega ya no está disponible. Elige otra." };
 
   const variantsRead = await supabaseAdmin
     .from("product_variants")
@@ -136,6 +142,9 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
       shipping_state: input.shipping_state,
       shipping_city: input.shipping_city,
       zoom_office: input.zoom_office,
+      delivery_mode: input.delivery_mode,
+      carrier_id: input.carrier_id,
+      delivery_notes: input.delivery_notes,
       customer_name: input.name,
       customer_phone: input.phone,
       customer_email: input.email,
@@ -150,6 +159,7 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
   });
   if (placed.error) {
     await supabaseAdmin.storage.from("payment-proofs").remove([proofPath]);
+    if (placed.error.message.includes("DELIVERY_")) return { ok: false, error: "La opción de entrega cambió. Revisa tus datos de envío." };
     if (placed.error.message.includes("OUT_OF_STOCK")) {
       return { ok: false, error: "Una de las prendas se acaba de agotar. Revisa tu carrito." };
     }
@@ -190,7 +200,10 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
           `Cliente: ${input.name}`,
           `Teléfono: ${input.phone}`,
           `Correo: ${input.email}`,
+          `Entrega: ${input.delivery_mode === "home" ? settings.site.delivery.homeLabel : settings.site.delivery.officeLabel}`,
+          ...(input.delivery_mode === "office" ? [`Empresa: ${settings.site.delivery.carriers.find((c) => c.id === input.carrier_id)?.name ?? ""}`, `Oficina: ${input.zoom_office}`] : []),
           `Dirección: ${input.address}`,
+          `Referencia: ${input.delivery_notes}`,
           "",
           // No file link travels by email: the proof opens only for a signed-in admin.
           "Revisa el comprobante en Administración → Pedidos.",

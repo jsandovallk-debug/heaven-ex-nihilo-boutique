@@ -134,6 +134,13 @@
       "when": 1798361325421,
       "tag": "0018_friendly_order_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798418655363,
+      "tag": "0019_delivery_choices",
+      "breakpoints": true
     }
   ]
 }

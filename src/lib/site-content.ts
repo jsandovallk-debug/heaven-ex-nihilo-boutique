@@ -1,3 +1,4 @@
+import { DEFAULT_DELIVERY, parseDelivery, deliveryProblem, type DeliverySettings } from "./delivery";
 import type { Product } from "./catalog";
 import {
   DEFAULT_CATALOG_VIEW, DEFAULT_NAV, DEFAULT_ORDER_TEXTS, DEFAULT_PRICE_STYLE, DEFAULT_SEO, DEFAULT_THEME,
@@ -41,6 +42,7 @@ export const LEGAL_KEYS = ["terms", "privacy", "notice"] as const;
 export type LegalKey = (typeof LEGAL_KEYS)[number];
 export const MAX_LEGAL_BODY = 12000;
 export interface SiteContent {
+  delivery: DeliverySettings;
   hero: {
     logo: SiteLogo | null;
     logoEnabled: boolean;
@@ -111,6 +113,7 @@ export const MAX_SLIDES = 10;
 export const SLIDE_SECONDS = [3, 4, 5, 6, 8, 10] as const;
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
+  delivery: DEFAULT_DELIVERY,
   hero: {
     logo: null,
     logoEnabled: true,
@@ -367,6 +370,7 @@ export function parseSiteContent(raw: unknown): SiteContent {
     : d.howToOrder.steps;
 
   return {
+    delivery: parseDelivery(root["delivery"]),
     hero: {
       logo: logo(hero["logo"]),
       logoEnabled: flag(hero["logoEnabled"], d.hero.logoEnabled),
@@ -448,6 +452,8 @@ export function parseSiteContent(raw: unknown): SiteContent {
 
 /** Why the look, links or workshop limits being edited cannot be saved; null when they can. */
 export function siteProblem(site: SiteContent): string | null {
+  const deliveryError = deliveryProblem(site.delivery);
+  if (deliveryError) return deliveryError;
   const colors = themeProblem(site.theme);
   if (colors) return colors;
   if (!cleanPrefix(site.orders.prefix)) return "Escribe las letras que van antes del número de pedido (por ejemplo HVN).";

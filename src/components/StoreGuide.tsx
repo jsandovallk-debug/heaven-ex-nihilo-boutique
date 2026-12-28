@@ -66,7 +66,7 @@ export function ShippingGuide({ page = false }: { page?: boolean }) {
               Agencia de envío
             </p>
             <h3 className="mt-2 text-3xl font-bold">
-              {settings.shippingCarrier || "Consulta disponibilidad"}
+              {settings.site.delivery.carriers.filter((c) => c.enabled).map((c) => c.name).join(" · ") || (settings.site.delivery.homeEnabled ? settings.site.delivery.homeLabel : "Consulta disponibilidad")}
             </h3>
             <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
               {settings.shippingDetails}

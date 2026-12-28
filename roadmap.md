@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] Empresas de envío editables y modalidades oficina/domicilio con referencia.
+- [ ] Guardar entrega en perfiles/pedidos y mostrarla en Mi cuenta, Pedidos y Clientes.
+- [ ] Verificar reglas, guardado y pantallas de entrega.
+
 - [x] Selector de vistas del catálogo: transición de 200 ms, puntos en teléfono, distintivo mínimo y galería existente; verificado con fotos reales y pruebas sin modificar prendas.
 - [ ] Poner la espalda de Estoy Avivado primero — la foto guardada como principal es frontal; no reordenar archivos del Taller sin decisión del usuario.
 - [x] Confirmar orden principal/opuesta — el usuario confirmó primera protagonista, segunda opuesta.

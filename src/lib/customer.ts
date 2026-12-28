@@ -7,8 +7,13 @@ export const profileSchema = z.object({
   shipping_address: z.string().trim().min(5).max(500),
   shipping_state: z.string().trim().min(2).max(100),
   shipping_city: z.string().trim().min(2).max(100),
-  zoom_office: z.string().trim().min(2).max(200),
-});
+  zoom_office: z.string().trim().max(200).default(""),
+  delivery_mode: z.enum(["office", "home"]).default("office"),
+  carrier_id: z.string().trim().max(80).default("zoom"),
+  delivery_notes: z.string().trim().max(500).default(""),
+}).superRefine((data, ctx) => {
+  if (data.delivery_mode === "office" && (data.zoom_office.length < 2 || !data.carrier_id)) ctx.addIssue({ code: "custom", path: ["zoom_office"], message: "Elige la empresa e indica la oficina." });
+}).transform((data) => data.delivery_mode === "home" ? { ...data, carrier_id: "", zoom_office: "" } : data);
 export function authDestination(value: unknown): "/pagar" | "/admin" | "/mi-cuenta" | "/taller" {
   return value === "/pagar" || value === "/admin" || value === "/taller" ? value : "/mi-cuenta";
 }

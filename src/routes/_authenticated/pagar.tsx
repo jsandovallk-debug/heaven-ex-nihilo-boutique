@@ -1,3 +1,4 @@
+import { deliveryAvailable } from "@/lib/delivery";
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -105,6 +106,11 @@ function Pagar() {
     if (mutation.isPending || !method) return;
     setFormError(null);
     const formData = new FormData(event.currentTarget);
+    const deliveryData = profileSchema.safeParse(Object.fromEntries(formData));
+    if (!deliveryData.success || !deliveryAvailable(settings.site.delivery, deliveryData.data)) {
+      setFormError("Completa los datos de entrega y elige una modalidad y empresa disponibles.");
+      return;
+    }
     const proof = formData.get("proof");
     if (!(proof instanceof File) || proof.size === 0) {
       setFormError("Adjunta el comprobante de pago.");

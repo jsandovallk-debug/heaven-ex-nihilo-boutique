@@ -318,14 +318,7 @@ export function OrderFields({ site, onChange }: EditorProps) {
       </fieldset>
       <fieldset className="space-y-5">
         <legend className={legendClass}>Rastreo del envío</legend>
-        <div className="space-y-5 pt-3">
-          <Field id="orderTrackingUrl" label="Enlace para rastrear el envío" hint="Se abre en otra pestaña desde Mi cuenta cuando el pedido tiene guía.">
-            <Input id="orderTrackingUrl" inputMode="url" maxLength={300} value={orders.trackingUrl} onChange={(e) => patch("orders", { trackingUrl: e.target.value })} />
-          </Field>
-          <Field id="orderTrackingLabel" label="Texto del botón de rastreo">
-            <Input id="orderTrackingLabel" maxLength={40} value={orders.trackingLabel} onChange={(e) => patch("orders", { trackingLabel: e.target.value })} />
-          </Field>
-        </div>
+        <p className="pt-3 text-sm text-muted-foreground">Configura el enlace y texto de rastreo de cada empresa en Ajustes → Envíos. Los pedidos conservan los datos elegidos al comprar.</p>
       </fieldset>
       <fieldset className="space-y-5">
         <legend className={legendClass}>Precios</legend>

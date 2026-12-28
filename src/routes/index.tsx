@@ -55,7 +55,7 @@ function Index() {
   const activeMethods = settings.paymentMethods.filter((method) => method.enabled).length;
   const stats = [
     hero.stats[0],
-    { ...hero.stats[1], value: hero.stats[1].value || settings.shippingCarrier },
+    { ...hero.stats[1], value: hero.stats[1].value || settings.site.delivery.carriers.filter((c) => c.enabled).map((c) => c.name).join(" · ") || settings.site.delivery.homeLabel },
     { ...hero.stats[2], value: hero.stats[2].value || `${activeMethods} métodos` },
   ].filter((stat) => stat.value || stat.label);
   return (

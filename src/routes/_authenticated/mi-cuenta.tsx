@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/mi-cuenta")({
       context.queryClient.ensureQueryData(customerOrdersOptions(context.user.id, deps.page)),
     ]);
   },
-  head: () => customerHead("Mi cuenta", "Consulta tus pedidos, tu guía ZOOM y tus datos de envío."),
+  head: () => customerHead("Mi cuenta", "Consulta tus pedidos, tu guía y tus datos de envío."),
   errorComponent: () => (
     <p role="alert" className="p-10">
       No pudimos cargar tu cuenta. Recarga la página para intentar de nuevo.
@@ -237,25 +237,26 @@ function CustomerOrder({
           </p>
         </div>
         <div>
-          <h4 className="font-bold">Envío ZOOM</h4>
+          <h4 className="font-bold">{order.delivery_mode === "home" ? site.delivery.homeLabel : `Envío ${order.carrier_name}`}</h4>
           <p className="mt-2">
             {order.shipping_state} · {order.shipping_city}
           </p>
-          <p className="mt-2">Oficina: {order.zoom_office || "No indicada"}</p>
+          {order.delivery_mode !== "home" && <p className="mt-2">Oficina: {order.zoom_office || "No indicada"}</p>}
+          {order.delivery_notes && <p className="mt-2 whitespace-pre-line">{site.delivery.notesLabel}: {order.delivery_notes}</p>}
           <p className="mt-2 whitespace-pre-line">{order.shipping_address}</p>
           <p className="mt-3 font-semibold">
             {order.tracking_number
-              ? `Guía ZOOM: ${order.tracking_number}`
+              ? `Guía${order.carrier_name ? ` ${order.carrier_name}` : ""}: ${order.tracking_number}`
               : "Guía pendiente de asignación"}
           </p>
-          {order.tracking_number?.trim() && (
+          {order.tracking_number?.trim() && order.carrier_tracking_url && (
             <a
-              href={site.orders.trackingUrl}
+              href={order.carrier_tracking_url}
               target="_blank"
               rel="noopener noreferrer"
               className={`${buttonClass} mt-3`}
             >
-              {site.orders.trackingLabel} ↗
+              {order.carrier_tracking_label} ↗
             </a>
           )}
         </div>

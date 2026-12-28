@@ -1,3 +1,4 @@
+import { DEFAULT_DELIVERY } from "@/lib/delivery";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ notify: vi.fn(), from: vi.fn(), rpc: vi.fn() }));
@@ -15,7 +16,7 @@ vi.mock("@/lib/catalog", () => ({
     paymentMethods: [{ id: "pago_movil", label: "Pago Móvil", enabled: true, details: [] }],
     bsRate: null,
     brandName: "Heaven Ex Nihilo",
-    site: { orders: { prefix: settingsMock.prefix, notifySubject: settingsMock.subject } },
+    site: { delivery: DEFAULT_DELIVERY, orders: { prefix: settingsMock.prefix, notifySubject: settingsMock.subject } },
   }),
 }));
 vi.mock("@/lib/order-total", () => ({
@@ -42,6 +43,7 @@ it("returns the stored number for checkout and includes HVN-0042, not the UUID, 
     full_name: "Cliente de prueba", identity_document: "V12345678",
     shipping_address: "Oficina de prueba", shipping_state: "Miranda",
     shipping_city: "Caracas", zoom_office: "Oficina de prueba",
+    delivery_mode: "office", carrier_id: "zoom", delivery_notes: "Frente a farmacia",
     name: "Cliente de prueba", phone: "04120000000", email: "test@example.com",
     address: "Oficina de prueba", method: "pago_movil", reference: "123456",
     items: [], proof: Object.assign(new File(["test"], "proof.png", { type: "image/png" }), {
@@ -53,6 +55,7 @@ it("returns the stored number for checkout and includes HVN-0042, not the UUID, 
   expect(result.ok).toBe(true);
   if (!result.ok) throw new Error("Expected a stored order");
   expect(result.orderNumber).toBe(42);
+  expect(mocks.rpc).toHaveBeenCalledWith("place_order", { p_order: expect.objectContaining({ delivery_mode: "office", carrier_id: "zoom", delivery_notes: "Frente a farmacia" }) });
   expect(mocks.notify).toHaveBeenCalledWith(
     expect.objectContaining({
       subject: "Nuevo pedido HVN-0042 con pago local",
@@ -68,7 +71,7 @@ it("uses the order prefix and email subject saved in Ajustes", async () => {
   settingsMock.subject = "Venta {pedido} en {marca}";
   try {
     const { createOrder: create } = await import("@/lib/orders.server");
-    const base = { userId: "00000000-0000-4000-8000-000000000001", full_name: "C", identity_document: "V1", shipping_address: "A", shipping_state: "M", shipping_city: "C", zoom_office: "O", name: "C", phone: "0412", email: "t@example.com", address: "A", method: "pago_movil", reference: "1", items: [], trap: "" };
+    const base = { delivery_mode: "office" as const, carrier_id: "zoom", delivery_notes: "", userId: "00000000-0000-4000-8000-000000000001", full_name: "C", identity_document: "V1", shipping_address: "A", shipping_state: "M", shipping_city: "C", zoom_office: "O", name: "C", phone: "0412", email: "t@example.com", address: "A", method: "pago_movil", reference: "1", items: [], trap: "" };
     await create({ ...base, proof: Object.assign(new File(["t"], "p.png", { type: "image/png" }), { arrayBuffer: async () => new ArrayBuffer(4) }) });
     expect(mocks.notify).toHaveBeenCalledWith(
       expect.objectContaining({ subject: "Venta HEX-0042 en Heaven Ex Nihilo", text: expect.stringContaining("Pedido: HEX-0042") }),

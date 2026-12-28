@@ -152,11 +152,17 @@ export type Database = {
       }
       orders: {
         Row: {
+          carrier_id: string
+          carrier_name: string
+          carrier_tracking_label: string
+          carrier_tracking_url: string
           created_at: string
           currency: string
           customer_email: string
           customer_name: string
           customer_phone: string
+          delivery_mode: string
+          delivery_notes: string
           id: string
           identity_document: string
           items: NonNullable<Json>
@@ -177,11 +183,17 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          carrier_id?: string
+          carrier_name?: string
+          carrier_tracking_label?: string
+          carrier_tracking_url?: string
           created_at?: string
           currency: string
           customer_email: string
           customer_name: string
           customer_phone: string
+          delivery_mode?: string
+          delivery_notes?: string
           id?: string
           identity_document?: string
           items: NonNullable<Json>
@@ -201,11 +213,17 @@ export type Database = {
           zoom_office?: string
         }
         Update: {
+          carrier_id?: string
+          carrier_name?: string
+          carrier_tracking_label?: string
+          carrier_tracking_url?: string
           created_at?: string
           currency?: string
           customer_email?: string
           customer_name?: string
           customer_phone?: string
+          delivery_mode?: string
+          delivery_notes?: string
           id?: string
           identity_document?: string
           items?: NonNullable<Json>
@@ -371,6 +389,9 @@ export type Database = {
       }
       profiles: {
         Row: {
+          carrier_id: string
+          delivery_mode: string
+          delivery_notes: string
           full_name: string
           id: string
           identity_document: string
@@ -383,6 +404,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          carrier_id?: string
+          delivery_mode?: string
+          delivery_notes?: string
           full_name?: string
           id: string
           identity_document?: string
@@ -394,6 +418,9 @@ export type Database = {
           zoom_office?: string
         }
         Update: {
+          carrier_id?: string
+          delivery_mode?: string
+          delivery_notes?: string
           full_name?: string
           id?: string
           identity_document?: string

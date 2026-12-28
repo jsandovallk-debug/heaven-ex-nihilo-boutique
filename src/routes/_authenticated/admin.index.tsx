@@ -51,7 +51,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 const PAGE = 50;
 
 function AdminOrders() {
-  const { prefix } = useSettings().site.orders;
+  const { orders: { prefix }, delivery } = useSettings().site;
   const { estado } = Route.useSearch();
   const status = ORDER_STATUSES.find((s) => s === estado);
   const [limit, setLimit] = useState(PAGE);
@@ -89,7 +89,7 @@ function AdminOrders() {
     },
     onError: (error) => toast.error(
       error.message.includes("TRACKING_REQUIRED")
-        ? "Agrega y guarda el número de guía ZOOM antes de marcar el pedido como enviado."
+        ? "Agrega y guarda el número de guía antes de marcar el pedido como enviado."
         : "No se pudo actualizar el pedido.",
     ),
   });
@@ -211,7 +211,9 @@ function AdminOrders() {
                   <p>
                     {order.shipping_state} · {order.shipping_city}
                   </p>
-                  <p>Oficina ZOOM: {order.zoom_office || "No indicada"}</p>
+                  <p>Entrega: {order.delivery_mode === "home" ? delivery.homeLabel : `${delivery.officeLabel} · ${order.carrier_name}`}</p>
+                  {order.delivery_mode !== "home" && <p>Oficina: {order.zoom_office || "No indicada"}</p>}
+                  {order.delivery_notes && <p className="whitespace-pre-line">{delivery.notesLabel}: {order.delivery_notes}</p>}
                   <p className="whitespace-pre-line break-words text-muted-foreground">
                     {order.shipping_address}
                   </p>
@@ -245,7 +247,7 @@ function AdminOrders() {
                 </div>
               </div>
               {lines.some((l) => l.designId) && <OrderDesigns orderId={order.id} />}
-              <TrackingEditor id={order.id} tracking={order.tracking_number} />
+              <TrackingEditor id={order.id} tracking={order.tracking_number} carrier={order.carrier_name} />
             </li>
           );
         })}
@@ -350,7 +352,7 @@ function OrderProgress({
         )}
         {missingTracking && (
           <p className="text-sm text-muted-foreground">
-            Agrega y guarda el número de guía ZOOM antes de marcar el pedido como enviado.
+            Agrega y guarda el número de guía antes de marcar el pedido como enviado.
           </p>
         )}
         {current === "entregado" && (
@@ -386,7 +388,7 @@ function OrderProgress({
   );
 }
 
-function TrackingEditor({ id, tracking }: { id: string; tracking: string }) {
+function TrackingEditor({ id, tracking, carrier }: { id: string; tracking: string; carrier: string }) {
   const client = useQueryClient();
   const save = useMutation({
     mutationFn: async (value: string) => {
@@ -414,7 +416,7 @@ function TrackingEditor({ id, tracking }: { id: string; tracking: string }) {
       className="mt-6 flex flex-wrap items-end gap-3 border-t pt-5"
     >
       <label className="text-sm">
-        Guía ZOOM
+        Guía {carrier}
         <input
           name="tracking"
           defaultValue={tracking}

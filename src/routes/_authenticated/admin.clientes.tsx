@@ -280,7 +280,7 @@ function AdminCustomers() {
   );
 }
 function CustomerDetail({ customer }: { customer: AdminCustomer }) {
-  const { prefix } = useSettings().site.orders;
+  const { orders: { prefix }, delivery } = useSettings().site;
   const [offset, setOffset] = useState(0);
   const readOrders = useServerFn(getAdminCustomerOrders);
   const orders = useQuery({
@@ -304,7 +304,10 @@ function CustomerDetail({ customer }: { customer: AdminCustomer }) {
             "Ciudad y estado",
             [customer.shipping_city, customer.shipping_state].filter(Boolean).join(" · "),
           ],
-          ["Oficina ZOOM", customer.zoom_office],
+          ["Modalidad de entrega", customer.delivery_mode === "home" ? delivery.homeLabel : delivery.officeLabel],
+          ["Empresa de envío", customer.delivery_mode === "home" ? "No aplica" : delivery.carriers.find((c) => c.id === customer.carrier_id)?.name ?? "Empresa ya no disponible"],
+          ["Oficina / agencia", customer.zoom_office],
+          [delivery.notesLabel, customer.delivery_notes],
           ["Dirección de envío", customer.shipping_address],
         ].map(([label, value]) => (
           <div key={label} className="min-w-0">
