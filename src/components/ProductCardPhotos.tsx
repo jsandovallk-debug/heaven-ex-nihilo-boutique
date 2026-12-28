@@ -29,12 +29,12 @@ export function ProductCardPhotos({ images, title, handle, hoverBack, zoom, sold
         className="relative block aspect-[4/5] overflow-hidden">
         {main && <img src={imageUrl(main.path)} alt={main.alt || title}
           loading="lazy" width={800} height={1000} aria-hidden={showOpposite}
-          className={`size-full object-contain transition-opacity duration-200 ease-in-out motion-reduce:transition-none ${showOpposite ? "opacity-0" : "opacity-100"}`} />}
+          className={`size-full object-cover transition-opacity duration-200 ease-in-out motion-reduce:transition-none ${showOpposite ? "opacity-0" : "opacity-100"}`} />}
         {opposite && <img src={imageUrl(opposite.path)} alt={opposite.alt || title}
           ref={(node) => { if (node?.complete && node.naturalWidth > 0) setLoaded(true); }}
           loading="lazy" fetchPriority="low" width={800} height={1000} aria-hidden={!showOpposite}
           onLoad={() => setLoaded(true)} onError={() => { setLoaded(false); setSelected(0); }}
-          className={`absolute inset-0 size-full object-contain transition-opacity duration-200 ease-in-out motion-reduce:transition-none ${showOpposite ? "opacity-100" : "opacity-0"}`} />}
+          className={`absolute inset-0 size-full object-cover transition-opacity duration-200 ease-in-out motion-reduce:transition-none ${showOpposite ? "opacity-100" : "opacity-0"}`} />}
       </Link>
       {soldOut && <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-background/85 px-2 py-1 text-[9px] font-medium">Agotado</span>}
       {opposite && <>
