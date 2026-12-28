@@ -178,5 +178,17 @@
 }
 
 .store-section { scroll-margin-top: 150px; }
+/* Touch controls stay available on tablets and hybrid devices, not only narrow screens. */
+@media (hover: hover) and (pointer: fine) {
+  .product-view-dots { display: none; }
+  .product-view-badge {
+    position: absolute;
+    bottom: 0.75rem;
+    left: 0.75rem;
+    border-radius: 9999px;
+    background: color-mix(in oklch, var(--background) 80%, transparent);
+    backdrop-filter: blur(8px);
+  }
+}
 /* "Esquinas rectas" in Ajustes: switches keep their shape so they still read as switches. */
 [data-corners="square"] *:not([role="switch"], [role="switch"] *) { border-radius: 0 !important; }

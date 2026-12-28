@@ -1,5 +1,10 @@
 # Roadmap
 
+- [x] Selector de vistas del catálogo: transición de 200 ms, puntos en teléfono, distintivo mínimo y galería existente; verificado con fotos reales y pruebas sin modificar prendas.
+- [ ] Poner la espalda de Estoy Avivado primero — la foto guardada como principal es frontal; no reordenar archivos del Taller sin decisión del usuario.
+- [x] Confirmar orden principal/opuesta — el usuario confirmó primera protagonista, segunda opuesta.
+- [ ] Aportar fotos reales faltantes de etiqueta/modelo — depende del usuario; no inventar imágenes.
+
 - [x] Numerar pedidos como HVN-0001 y añadir Rastrear envío ZOOM en Mi cuenta; números automáticos e inmutables, pantallas y enlace en computadora/teléfono comprobados con pedidos temporales ya eliminados.
 
 - [x] Mostrar segunda foto al pasar el cursor sobre las prendas; conservar primera foto en teléfono y verificar zoom y colores con fotos simuladas, sin modificar prendas reales.

@@ -5,24 +5,21 @@ import { toast } from "sonner";
 import { useCartStore } from "@/stores/cartStore";
 import { useSettings } from "@/hooks/useSettings";
 import { formatBs, toBolivares, formatPrice } from "@/lib/format";
-import { ArrowUpRight } from "lucide-react";
 import { VariantSelector } from "@/components/VariantSelector";
 import { colorKey, imagesForColor, variantsForColor } from "@/lib/product-variants";
-import { ProductImageZoom } from "@/components/ProductImageZoom";
+import { ProductCardPhotos } from "@/components/ProductCardPhotos";
 
 export function ProductCard({ product, preferredColor }: { product: Product; preferredColor?: string | undefined }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [chosenColor, setChosenColor] = useState<string | null>(null);
-  const [hoveredColor, setHoveredColor] = useState<string | null>(null);
-  const [loadedBack, setLoadedBack] = useState<string | null>(null);
   const { bsRate, site } = useSettings();
   const { hoverBack, zoom } = site.catalogView;
   // A color picked in the catalog filters is shown first, until the visitor chooses another.
   const preferred = preferredColor ? product.variants.find((v) => colorKey(v.color) === colorKey(preferredColor))?.color : undefined;
   const color = chosenColor ?? preferred ?? product.variants[0]?.color ?? "";
   const variants = variantsForColor(product.variants, color);
-  const [image, backImage] = imagesForColor(product.images, color);
-  const showBack = hoverBack && hoveredColor === color && backImage != null && loadedBack === backImage.path;
+  const images = imagesForColor(product.images, color);
+  const image = images[0];
   const addItem = useCartStore((state) => state.addItem);
   const selected = variants.length === 1 ? variants[0] : variants.find((v) => v.id === selectedId);
   const handleAdd = () => {
@@ -35,47 +32,9 @@ export function ProductCard({ product, preferredColor }: { product: Product; pre
 
   return (
     <article className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border">
-      <div className="relative"
-        onPointerEnter={(event) => {
-          if (event.pointerType === "mouse" && window.matchMedia("(hover: hover) and (pointer: fine)").matches) setHoveredColor(color);
-        }}
-        onPointerLeave={() => setHoveredColor(null)}>
-      <Link
-        to="/product/$handle"
-        params={{ handle: product.handle }}
-        className="relative block aspect-[4/5] overflow-hidden bg-secondary"
-      >
-        {image && (
-          <img
-            src={imageUrl(image.path)}
-            alt={image.alt || product.title}
-            loading="lazy"
-            width={800}
-            height={1000}
-            className="size-full object-cover transition-transform duration-700 ease-out motion-reduce:transition-none"
-          />
-        )}
-        {hoverBack && backImage && (
-          <img
-            key={backImage.path}
-            src={imageUrl(backImage.path)}
-            alt={backImage.alt || product.title}
-            aria-hidden={!showBack}
-            loading="lazy"
-            fetchPriority="low"
-            width={800}
-            height={1000}
-            onLoad={() => setLoadedBack(backImage.path)}
-            onError={() => setLoadedBack(null)}
-            className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ease-out motion-reduce:transition-none ${showBack ? "opacity-100" : "opacity-0"}`}
-          />
-        )}
-        <span className="absolute left-3 top-3 border border-border bg-background px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em]">{soldOut ? "Agotado" : product.category || "Colección"}</span>
-        <span className="absolute bottom-3 right-3 grid size-8 place-items-center bg-background text-foreground"><ArrowUpRight className="size-4" /></span>
-      </Link>
-      {zoom && image && <ProductImageZoom image={showBack && backImage ? backImage : image} title={product.title} onOpen={() => setHoveredColor(null)} />}
-      </div>
-      <div className="flex flex-1 flex-col border-t border-border p-3 sm:p-5" onPointerEnter={() => setHoveredColor(null)} onPointerMove={() => setHoveredColor(null)}>
+      <ProductCardPhotos key={JSON.stringify([color, images[0]?.path, images[1]?.path])}
+        images={images} title={product.title} handle={product.handle} hoverBack={hoverBack} zoom={zoom} soldOut={soldOut} />
+      <div className="flex flex-1 flex-col border-t border-border p-3 sm:p-5">
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:justify-between sm:gap-3">
           <h3 className="min-w-0 text-xs font-bold tracking-tight sm:text-sm">
             <Link to="/product/$handle" params={{ handle: product.handle }}>
@@ -87,7 +46,7 @@ export function ProductCard({ product, preferredColor }: { product: Product; pre
         {bsRate != null && bsRate > 0 && <p className="mt-2 text-xs text-muted-foreground">{formatBs(toBolivares(product.price, bsRate))}</p>}
         <Link to="/product/$handle" params={{ handle: product.handle }} className="mt-3 text-[11px] text-muted-foreground underline underline-offset-4">Ver detalles</Link>
         <VariantSelector compact variants={product.variants} color={color} selectedId={selected?.id ?? null}
-          onColor={(value) => { setChosenColor(value); setSelectedId(null); setHoveredColor(null); }} onVariant={setSelectedId} />
+          onColor={(value) => { setChosenColor(value); setSelectedId(null); }} onVariant={setSelectedId} />
         <button type="button" onClick={handleAdd} disabled={soldOut || !selected || selected.stock === 0} className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground disabled:opacity-40">{soldOut ? "Agotado" : !selected ? "Elige talla" : "Agregar al carrito"}</button>
       </div>
     </article>
