@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_DELIVERY, deliveryAvailable, deliveryProblem, parseDelivery } from "@/lib/delivery";
-import { profileSchema } from "@/lib/customer";
+import { parseOrderDelivery, profileSchema } from "@/lib/customer";
 import { parseSiteContent } from "@/lib/site-content";
 const profile = { full_name: "Cliente Heaven", phone: "04120000000", identity_document: "V12345678", shipping_state: "Miranda", shipping_city: "Caracas", shipping_address: "Casa frente a la farmacia", zoom_office: "", delivery_notes: "Piso 2" };
 describe("Entrega configurable", () => {
@@ -44,5 +44,11 @@ describe("Entrega configurable", () => {
   it("rechaza enlaces inseguros antes de guardar", () => {
     expect(deliveryProblem({ ...DEFAULT_DELIVERY, carriers: [{ ...DEFAULT_DELIVERY.carriers[0]!, trackingUrl: "javascript:alert(1)" }] })).toMatch(/https/);
     expect(parseDelivery({ carriers: [{ ...DEFAULT_DELIVERY.carriers[0], trackingUrl: "javascript:alert(1)" }] }).carriers[0]?.trackingUrl).toBe("");
+  });
+  it("retiro en persona se elige solo al pagar, sin empresa ni dirección", () => {
+    expect(parseOrderDelivery({ full_name: "Cliente Heaven", phone: "04120000000", identity_document: "V12345678", delivery_mode: "pickup" })).toMatchObject({ delivery_mode: "pickup", carrier_id: "", shipping_address: "", zoom_office: "" });
+    expect(profileSchema.safeParse({ ...profile, delivery_mode: "pickup", carrier_id: "zoom" }).success).toBe(false);
+    expect(deliveryAvailable(DEFAULT_DELIVERY, { delivery_mode: "pickup", carrier_id: "" })).toBe(true);
+    expect(deliveryAvailable({ ...DEFAULT_DELIVERY, pickupEnabled: false }, { delivery_mode: "pickup", carrier_id: "" })).toBe(false);
   });
 });
