@@ -232,23 +232,24 @@ function CustomerOrder({
             Total: {formatPrice(Number(order.total_amount), order.currency)}
           </p>
           <p className="mt-2">
-            {order.payment_method_label || paymentMethodLabel(order.payment_method)} · Ref.{" "}
-            {order.payment_reference}
+            {order.payment_method_label || paymentMethodLabel(order.payment_method)}
+            {order.proof_path ? ` · Ref. ${order.payment_reference}` : " · Pagas al recibir tu pedido"}
           </p>
         </div>
         <div>
-          <h4 className="font-bold">{order.delivery_mode === "home" ? [site.delivery.homeLabel, order.carrier_name].filter(Boolean).join(" · ") : `Envío ${order.carrier_name}`}</h4>
-          <p className="mt-2">
+          <h4 className="font-bold">{order.delivery_mode === "pickup" ? site.delivery.pickupLabel : order.delivery_mode === "home" ? [site.delivery.homeLabel, order.carrier_name].filter(Boolean).join(" · ") : `Envío ${order.carrier_name}`}</h4>
+          {order.delivery_mode === "pickup" && <p className="mt-2 whitespace-pre-line">{site.delivery.pickupAdvice || "Coordinaremos contigo el lugar y la hora de entrega."}</p>}
+          {order.delivery_mode !== "pickup" && <p className="mt-2">
             {order.shipping_state} · {order.shipping_city}
-          </p>
-          {order.delivery_mode !== "home" && <p className="mt-2">Oficina: {order.zoom_office || "No indicada"}</p>}
+          </p>}
+          {order.delivery_mode === "office" && <p className="mt-2">Oficina: {order.zoom_office || "No indicada"}</p>}
           {order.delivery_notes && <p className="mt-2 whitespace-pre-line">{site.delivery.notesLabel}: {order.delivery_notes}</p>}
-          <p className="mt-2 whitespace-pre-line">{order.shipping_address}</p>
-          <p className="mt-3 font-semibold">
+          {order.delivery_mode !== "pickup" && <p className="mt-2 whitespace-pre-line">{order.shipping_address}</p>}
+          {order.delivery_mode !== "pickup" && <p className="mt-3 font-semibold">
             {order.tracking_number
               ? `Guía${order.carrier_name ? ` ${order.carrier_name}` : ""}: ${order.tracking_number}`
               : "Guía pendiente de asignación"}
-          </p>
+          </p>}
           {order.tracking_number?.trim() && order.carrier_tracking_url && (
             <a
               href={order.carrier_tracking_url}
@@ -263,13 +264,15 @@ function CustomerOrder({
       </div>
       {parseOrderLines(order.items).some((l) => l.designId) && <OrderDesigns orderId={order.id} />}
       <div className="mt-6 flex flex-wrap gap-3">
-        <button
-          className={buttonClass}
-          disabled={view.isPending}
-          onClick={() => view.mutate({ data: { id: order.id } })}
-        >
-          {view.isPending ? "Preparando…" : "Ver comprobante"}
-        </button>
+        {order.proof_path && (
+          <button
+            className={buttonClass}
+            disabled={view.isPending}
+            onClick={() => view.mutate({ data: { id: order.id } })}
+          >
+            {view.isPending ? "Preparando…" : "Ver comprobante"}
+          </button>
+        )}
         {proofUrl && (
           <a href={proofUrl} target="_blank" rel="noopener noreferrer" className={buttonClass}>
             Abrir comprobante (5 min) ↗
@@ -286,7 +289,7 @@ function CustomerOrder({
           </a>
         )}
       </div>
-      {canReplaceProof(order.status) && (
+      {canReplaceProof(order.status) && order.proof_path && (
         <details className="mt-6 rounded-xl bg-secondary p-4">
           <summary className="cursor-pointer text-sm font-semibold">Reenviar comprobante</summary>
           <p className="mt-3 text-xs text-muted-foreground">

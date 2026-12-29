@@ -146,6 +146,8 @@ function SettingsForm({
         label: m.label.trim(),
         enabled: m.enabled,
         details: m.details.map((d) => ({ label: d.label.trim(), value: d.value.trim() })),
+        proofRequired: m.proofRequired,
+        pickupOnly: m.pickupOnly,
       }));
       const { error } = await supabase
         .from("store_settings")
@@ -357,7 +359,8 @@ function SettingsForm({
             <legend className={legendClass}>Métodos de pago</legend>
             <p className="mt-3 text-sm text-muted-foreground">
               Pagos manuales con comprobante. Añade el nombre y tus datos para recibir el pago; no
-              se realizan cobros automáticos.
+              se realizan cobros automáticos. Para efectivo, apaga «Pedir comprobante» y enciende
+              «Solo con retiro en persona».
             </p>
             <button
               type="button"
@@ -372,6 +375,8 @@ function SettingsForm({
                       label: "Nuevo método",
                       enabled: false,
                       details: [],
+                      proofRequired: true,
+                      pickupOnly: false,
                     },
                   ],
                 }))
@@ -410,6 +415,32 @@ function SettingsForm({
                           updateMethod(method.id, (m) => ({ ...m, enabled: checked }))
                         }
                       />
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        id={`proof-${method.id}`}
+                        checked={method.proofRequired}
+                        onCheckedChange={(checked) =>
+                          updateMethod(method.id, (m) => ({ ...m, proofRequired: checked }))
+                        }
+                      />
+                      <Label htmlFor={`proof-${method.id}`}>
+                        Pedir comprobante y referencia · {method.label}
+                      </Label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        id={`pickup-${method.id}`}
+                        checked={method.pickupOnly}
+                        onCheckedChange={(checked) =>
+                          updateMethod(method.id, (m) => ({ ...m, pickupOnly: checked }))
+                        }
+                      />
+                      <Label htmlFor={`pickup-${method.id}`}>
+                        Solo con retiro en persona · {method.label}
+                      </Label>
                     </div>
                   </div>
                   <ul className="mt-4 space-y-3">

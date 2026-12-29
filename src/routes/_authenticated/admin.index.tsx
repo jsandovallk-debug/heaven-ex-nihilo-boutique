@@ -31,6 +31,7 @@ import { deleteCancelledOrder } from "@/lib/admin-orders.functions";
 import { OrderDesigns } from "@/components/OrderDesigns";
 import { formatPrice } from "@/lib/format";
 import { paymentMethodLabel } from "@/lib/payment-methods";
+import { deliveryLabel } from "@/lib/delivery";
 import { customerHead } from "@/lib/customer";
 import { formatOrderNumber } from "@/lib/order-number";
 import { useSettings } from "@/hooks/useSettings";
@@ -194,6 +195,7 @@ function AdminOrders() {
               <OrderProgress
                 current={current}
                 tracking={order.tracking_number}
+                deliveryMode={order.delivery_mode}
                 busy={busy}
                 onMove={(next) => setStatus.mutate({ id: order.id, status: next })}
                 onCancel={() => setConfirm({ id: order.id, action: "cancelar" })}
@@ -208,11 +210,13 @@ function AdminOrders() {
                   <p>{order.customer_phone}</p>
                   <p className="break-words">{order.customer_email}</p>
                   <p>Cédula/RIF: {order.identity_document || "No indicada"}</p>
-                  <p>
-                    {order.shipping_state} · {order.shipping_city}
-                  </p>
-                  <p>Entrega: {[order.delivery_mode === "home" ? delivery.homeLabel : delivery.officeLabel, order.carrier_name].filter(Boolean).join(" · ")}</p>
-                  {order.delivery_mode !== "home" && <p>Oficina: {order.zoom_office || "No indicada"}</p>}
+                  {order.delivery_mode !== "pickup" && (
+                    <p>
+                      {order.shipping_state} · {order.shipping_city}
+                    </p>
+                  )}
+                  <p>Entrega: {[deliveryLabel(delivery, order.delivery_mode), order.carrier_name].filter(Boolean).join(" · ")}</p>
+                  {order.delivery_mode === "office" && <p>Oficina: {order.zoom_office || "No indicada"}</p>}
                   {order.delivery_notes && <p className="whitespace-pre-line">{delivery.notesLabel}: {order.delivery_notes}</p>}
                   <p className="whitespace-pre-line break-words text-muted-foreground">
                     {order.shipping_address}
@@ -236,18 +240,26 @@ function AdminOrders() {
                 <div className="min-w-0 space-y-1">
                   <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Pago</p>
                   <p>{order.payment_method_label || paymentMethodLabel(order.payment_method)}</p>
-                  <p className="break-words">Ref. {order.payment_reference}</p>
-                  <button
-                    type="button"
-                    onClick={() => void openProof(order.proof_path)}
-                    className="underline underline-offset-4 hover:text-muted-foreground"
-                  >
-                    Ver comprobante
-                  </button>
+                  {order.proof_path ? (
+                    <>
+                      <p className="break-words">Ref. {order.payment_reference}</p>
+                      <button
+                        type="button"
+                        onClick={() => void openProof(order.proof_path)}
+                        className="underline underline-offset-4 hover:text-muted-foreground"
+                      >
+                        Ver comprobante
+                      </button>
+                    </>
+                  ) : (
+                    <p className="text-muted-foreground">Sin comprobante: se cobra al entregar.</p>
+                  )}
                 </div>
               </div>
               {lines.some((l) => l.designId) && <OrderDesigns orderId={order.id} />}
-              <TrackingEditor id={order.id} tracking={order.tracking_number} carrier={order.carrier_name} />
+              {order.delivery_mode !== "pickup" && (
+                <TrackingEditor id={order.id} tracking={order.tracking_number} carrier={order.carrier_name} />
+              )}
             </li>
           );
         })}
@@ -299,6 +311,7 @@ function AdminOrders() {
 function OrderProgress({
   current,
   tracking,
+  deliveryMode,
   busy,
   onMove,
   onCancel,
@@ -306,13 +319,14 @@ function OrderProgress({
 }: {
   current: OrderStatus;
   tracking: string;
+  deliveryMode: string;
   busy: boolean;
   onMove: (next: OrderStatus) => void;
   onCancel: () => void;
   onDelete: () => void;
 }) {
   const next = nextOrderStatus(current);
-  const missingTracking = requiresOrderTracking(next, tracking);
+  const missingTracking = requiresOrderTracking(next, tracking, deliveryMode);
   const previous = previousOrderStatus(current);
   const advanceLabel = next ? ORDER_ADVANCE_LABELS[next] : undefined;
   const reached = ORDER_STEPS.findIndex((s) => s === current);

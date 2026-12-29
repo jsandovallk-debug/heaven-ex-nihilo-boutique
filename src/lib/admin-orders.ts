@@ -76,8 +76,9 @@ export function canDeleteOrder(current: OrderStatus) {
 }
 
 /** Se exige una guía guardada (no solo escrita en el formulario) antes de enviar. */
-export function requiresOrderTracking(next: OrderStatus | undefined, tracking: string | null | undefined) {
-  return next === "enviado" && !tracking?.trim();
+export function requiresOrderTracking(next: OrderStatus | undefined, tracking: string | null | undefined, deliveryMode = "office") {
+  // An order picked up in person never gets a shipping guide.
+  return next === "enviado" && deliveryMode !== "pickup" && !tracking?.trim();
 }
 
 export function canChangeOrderStatus(current: OrderStatus, next: OrderStatus) {

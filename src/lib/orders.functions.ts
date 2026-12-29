@@ -1,5 +1,5 @@
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { profileSchema } from "./customer";
+import { parseOrderDelivery } from "./customer";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { createOrder } from "./orders.server";
@@ -9,9 +9,10 @@ const orderSchema = z.object({
   name: z.string().trim().min(2).max(120),
   phone: z.string().trim().min(7).max(30),
   email: z.string().trim().email().max(200),
-  address: z.string().trim().min(5).max(500),
+  address: z.string().trim().max(500),
   method: paymentMethodIdSchema,
-  reference: z.string().trim().min(3).max(60),
+  // Whether a reference and proof are needed depends on the saved method, checked when the order is created.
+  reference: z.string().trim().max(60),
   trap: z.string().max(200),
   items: z
     .array(
@@ -49,7 +50,7 @@ export const submitOrder = createServerFn({ method: "POST" })
       trap: text("trap"),
       items,
     });
-    const shipping = profileSchema.parse(
+    const shipping = parseOrderDelivery(
       Object.fromEntries(
         [
           "full_name",
@@ -65,13 +66,12 @@ export const submitOrder = createServerFn({ method: "POST" })
         ].map((key) => [key, data.has(key) ? text(key) : undefined]),
       ),
     );
-    const proof = data.get("proof");
-    if (!(proof instanceof File) || proof.size === 0)
-      throw new Error("Falta el comprobante de pago.");
-    if (proof.size > MAX_PROOF_BYTES) throw new Error("El comprobante supera los 5 MB.");
-    if (!PROOF_MIME_TYPES.includes(proof.type))
+    const file = data.get("proof");
+    const proof = file instanceof File && file.size > 0 ? file : null;
+    if (proof && proof.size > MAX_PROOF_BYTES) throw new Error("El comprobante supera los 5 MB.");
+    if (proof && !PROOF_MIME_TYPES.includes(proof.type))
       throw new Error("El comprobante debe ser una imagen o un PDF.");
-    return { ...fields, ...shipping, proof };
+    return { ...fields, ...shipping, address: shipping.shipping_address, proof };
   })
   .handler(async ({ data, context }) => {
     const email = context.claims["email"];

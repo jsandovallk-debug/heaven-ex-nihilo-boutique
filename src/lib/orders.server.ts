@@ -1,4 +1,4 @@
-import { deliveryAvailable } from "./delivery";
+import { deliveryAvailable, deliveryLabel, type DeliveryMode } from "./delivery";
 import { sendOwnerNotice } from "./owner-notice.server";
 import { formatOrderNumber } from "./order-number";
 import type { Json } from "@/integrations/supabase/types";
@@ -22,7 +22,7 @@ export interface NewOrderInput {
   shipping_state: string;
   shipping_city: string;
   zoom_office: string;
-  delivery_mode: "office" | "home";
+  delivery_mode: DeliveryMode;
   carrier_id: string;
   delivery_notes: string;
   name: string;
@@ -32,12 +32,12 @@ export interface NewOrderInput {
   method: PaymentMethodId;
   reference: string;
   items: RequestedLine[];
-  proof: File;
+  proof: File | null;
   trap: string;
 }
 
 export type NewOrderResult =
-  { ok: true; orderId: string; orderNumber: number | null; total: number; currency: string } | { ok: false; error: string };
+  { ok: true; orderId: string; orderNumber: number | null; total: number; currency: string; paidLater?: boolean } | { ok: false; error: string };
 
 export async function createOrder(input: NewOrderInput): Promise<NewOrderResult> {
   const id = crypto.randomUUID();
@@ -52,6 +52,13 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
   if (settingsRead.error || !method) {
     return { ok: false, error: "Ese método de pago no está disponible. Elige otro." };
   }
+
+  const pickup = input.delivery_mode === "pickup";
+  if (method.pickupOnly && !pickup)
+    return { ok: false, error: `${method.label} solo está disponible con ${settings.site.delivery.pickupLabel.toLowerCase()}. Elige otro método.` };
+  const proof = method.proofRequired ? input.proof : null;
+  if (method.proofRequired && (!proof || input.reference.trim().length < 3))
+    return { ok: false, error: "Adjunta el comprobante y escribe el número de referencia." };
 
   if (!deliveryAvailable(settings.site.delivery, input)) return { ok: false, error: "La opción de entrega ya no está disponible. Elige otra." };
 
@@ -117,20 +124,22 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
     };
   }
 
-  const extension = input.proof.name.includes(".") ? input.proof.name.split(".").pop() : undefined;
+  const extension = proof?.name.includes(".") ? proof.name.split(".").pop() : undefined;
   const safeExtension =
     (extension ?? "bin")
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "")
       .slice(0, 5) || "bin";
-  const proofPath = `${id}/comprobante.${safeExtension}`;
+  const proofPath = proof ? `${id}/comprobante.${safeExtension}` : "";
 
-  const upload = await supabaseAdmin.storage
-    .from("payment-proofs")
-    .upload(proofPath, await input.proof.arrayBuffer(), { contentType: input.proof.type });
-  if (upload.error) {
-    console.error("Proof upload failed:", upload.error.message);
-    return { ok: false, error: "No pudimos subir el comprobante. Intenta de nuevo." };
+  if (proof) {
+    const upload = await supabaseAdmin.storage
+      .from("payment-proofs")
+      .upload(proofPath, await proof.arrayBuffer(), { contentType: proof.type });
+    if (upload.error) {
+      console.error("Proof upload failed:", upload.error.message);
+      return { ok: false, error: "No pudimos subir el comprobante. Intenta de nuevo." };
+    }
   }
 
   // Stores the order and takes the units out of stock in one step.
@@ -150,7 +159,7 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
       customer_email: input.email,
       shipping_address: input.address,
       payment_method: input.method,
-      payment_reference: input.reference,
+      payment_reference: proof ? input.reference : "",
       items: order.lines.map((l) => ({ ...l })),
       total_amount: order.total,
       currency: order.currency,
@@ -158,7 +167,9 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
     } as unknown as Json,
   });
   if (placed.error) {
-    await supabaseAdmin.storage.from("payment-proofs").remove([proofPath]);
+    if (proofPath) await supabaseAdmin.storage.from("payment-proofs").remove([proofPath]);
+    if (placed.error.message.includes("PAYMENT_PICKUP_ONLY") || placed.error.message.includes("PROOF_REQUIRED"))
+      return { ok: false, error: "El método de pago cambió. Revísalo e intenta de nuevo." };
     if (placed.error.message.includes("DELIVERY_")) return { ok: false, error: "La opción de entrega cambió. Revisa tus datos de envío." };
     if (placed.error.message.includes("OUT_OF_STOCK")) {
       return { ok: false, error: "Una de las prendas se acaba de agotar. Revisa tu carrito." };
@@ -193,21 +204,23 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
           `Pedido: ${shownNumber}`,
           `Total: ${totalText}`,
           `Método: ${method.label}`,
-          `Referencia: ${input.reference}`,
+          ...(proof ? [`Referencia: ${input.reference}`] : ["Sin comprobante: se cobra al entregar."]),
           "",
           itemsText,
           "",
           `Cliente: ${input.name}`,
           `Teléfono: ${input.phone}`,
           `Correo: ${input.email}`,
-          `Entrega: ${input.delivery_mode === "home" ? settings.site.delivery.homeLabel : settings.site.delivery.officeLabel}`,
-          `Empresa: ${settings.site.delivery.carriers.find((c) => c.id === input.carrier_id)?.name ?? ""}`,
-          ...(input.delivery_mode === "office" ? [`Oficina: ${input.zoom_office}`] : []),
-          `Dirección: ${input.address}`,
+          `Entrega: ${deliveryLabel(settings.site.delivery, input.delivery_mode)}`,
+          ...(pickup ? [] : [
+            `Empresa: ${settings.site.delivery.carriers.find((c) => c.id === input.carrier_id)?.name ?? ""}`,
+            ...(input.delivery_mode === "office" ? [`Oficina: ${input.zoom_office}`] : []),
+            `Dirección: ${input.address}`,
+          ]),
           `Referencia: ${input.delivery_notes}`,
           "",
           // No file link travels by email: the proof opens only for a signed-in admin.
-          "Revisa el comprobante en Administración → Pedidos.",
+          proof ? "Revisa el comprobante en Administración → Pedidos." : "Revisa el pedido en Administración → Pedidos.",
         ].join("\n"),
         replyTo: input.email,
       },
@@ -217,5 +230,5 @@ export async function createOrder(input: NewOrderInput): Promise<NewOrderResult>
     console.error("Order saved but owner notification failed");
   }
 
-  return { ok: true, orderId: id, orderNumber, total: order.total, currency: order.currency };
+  return { ok: true, orderId: id, orderNumber, total: order.total, currency: order.currency, paidLater: !proof };
 }

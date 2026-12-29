@@ -18,6 +18,10 @@ export interface PaymentMethod {
   label: string;
   enabled: boolean;
   details: Array<{ label: string; value: string }>;
+  /** False for methods paid on hand-over, such as cash: no proof or reference is asked. */
+  proofRequired: boolean;
+  /** Offered only when the customer picks up the order in person. */
+  pickupOnly: boolean;
 }
 const storedMethodSchema = z.object({
   id: paymentMethodIdSchema,
@@ -27,6 +31,8 @@ const storedMethodSchema = z.object({
     .array(z.object({ label: z.string().max(100), value: z.string().max(500) }))
     .max(20)
     .default([]),
+  proofRequired: z.boolean().default(true),
+  pickupOnly: z.boolean().default(false),
 });
 export function parsePaymentMethods(raw: unknown): PaymentMethod[] {
   if (!Array.isArray(raw)) return [];
@@ -44,8 +50,14 @@ export function paymentMethodLabel(id: string): string {
 export function availablePaymentMethod(methods: PaymentMethod[], id: string) {
   return methods.find((method) => method.id === id && method.enabled);
 }
+/** Methods a customer may choose for the delivery they picked. */
+export function methodsForDelivery(methods: PaymentMethod[], mode: string): PaymentMethod[] {
+  return methods.filter((m) => m.enabled && (!m.pickupOnly || mode === "pickup"));
+}
 export function validatePaymentMethods(methods: PaymentMethod[]): string | null {
   if (!methods.some((m) => m.enabled)) return "Deja activo al menos un método de pago.";
+  if (!methods.some((m) => m.enabled && !m.pickupOnly))
+    return "Deja activo al menos un método de pago que sirva para envíos.";
   if (new Set(methods.map((m) => m.id)).size !== methods.length) return "Hay métodos repetidos.";
   for (const method of methods) {
     if (!method.label.trim() || method.label.trim().length > 80)

@@ -1,11 +1,12 @@
 import { deliveryAvailable } from "@/lib/delivery";
+import { methodsForDelivery } from "@/lib/payment-methods";
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { CustomerFields } from "@/components/CustomerFields";
 import { customerProfileOptions } from "@/lib/customer-queries";
 import { saveCustomerProfile } from "@/lib/customer.functions";
-import { profileSchema } from "@/lib/customer";
+import { parseOrderDelivery, profileSchema } from "@/lib/customer";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2 } from "lucide-react";
@@ -54,6 +55,7 @@ export const Route = createFileRoute("/_authenticated/pagar")({
 interface Confirmation {
   orderNumber: number | null;
   total: string;
+  paidLater: boolean;
 }
 
 function Pagar() {
@@ -65,7 +67,13 @@ function Pagar() {
   const submit = useServerFn(submitOrder);
   const queryClient = useQueryClient();
   const settings = useSettings();
-  const methods = settings.paymentMethods.filter((m) => m.enabled);
+  const delivery = settings.site.delivery;
+  const [deliveryMode, setDeliveryMode] = useState(
+    profile.delivery_mode === "home" && delivery.homeEnabled ? "home" : "office",
+  );
+  const pickup = deliveryMode === "pickup";
+  // Cash-style methods appear only once in-person pickup is chosen.
+  const methods = methodsForDelivery(settings.paymentMethods, deliveryMode);
   const [chosenMethod, setMethod] = useState<PaymentMethodId | null>(null);
   const method = methods.find((m) => m.id === chosenMethod)?.id ?? methods[0]?.id;
   const [formError, setFormError] = useState<string | null>(null);
@@ -73,7 +81,7 @@ function Pagar() {
 
   const mutation = useMutation({
     mutationFn: async (formData: FormData) => {
-      if (formData.get("save_profile") === "on")
+      if (formData.get("save_profile") === "on" && formData.get("delivery_mode") !== "pickup")
         await saveProfile({ data: profileSchema.parse(Object.fromEntries(formData)) });
       return submit({ data: formData });
     },
@@ -82,6 +90,7 @@ function Pagar() {
         setConfirmation({
           orderNumber: result.orderNumber,
           total: formatPrice(result.total, result.currency),
+          paidLater: result.paidLater === true,
         });
         clearCart();
         void queryClient.invalidateQueries({ queryKey: ["catalog"] });
@@ -106,22 +115,36 @@ function Pagar() {
     if (mutation.isPending || !method) return;
     setFormError(null);
     const formData = new FormData(event.currentTarget);
-    const deliveryData = profileSchema.safeParse(Object.fromEntries(formData));
-    if (!deliveryData.success || !deliveryAvailable(settings.site.delivery, deliveryData.data)) {
-      setFormError("Completa los datos de entrega y elige una modalidad y empresa disponibles.");
+    let deliveryData: ReturnType<typeof parseOrderDelivery> | null = null;
+    try {
+      deliveryData = parseOrderDelivery(Object.fromEntries(formData));
+    } catch {
+      deliveryData = null;
+    }
+    if (!deliveryData || !deliveryAvailable(delivery, deliveryData)) {
+      setFormError(
+        pickup
+          ? "Completa tu nombre, teléfono y cédula para el retiro en persona."
+          : "Completa los datos de entrega y elige una modalidad y empresa disponibles.",
+      );
       return;
     }
-    const proof = formData.get("proof");
-    if (!(proof instanceof File) || proof.size === 0) {
-      setFormError("Adjunta el comprobante de pago.");
-      return;
-    }
-    if (proof.size > MAX_PROOF_BYTES) {
-      setFormError("El comprobante supera los 5 MB.");
-      return;
+    if (selectedMethod?.proofRequired !== false) {
+      const proof = formData.get("proof");
+      if (!(proof instanceof File) || proof.size === 0) {
+        setFormError("Adjunta el comprobante de pago.");
+        return;
+      }
+      if (proof.size > MAX_PROOF_BYTES) {
+        setFormError("El comprobante supera los 5 MB.");
+        return;
+      }
+    } else {
+      formData.delete("proof");
+      formData.delete("reference");
     }
     formData.set("name", String(formData.get("full_name")));
-    formData.set("address", String(formData.get("shipping_address")));
+    formData.set("address", String(formData.get("shipping_address") ?? ""));
     formData.set("email", user.email);
     formData.set("method", method);
     formData.set(
@@ -143,7 +166,9 @@ function Pagar() {
         <p className="text-xs uppercase tracking-[0.35em] text-muted-foreground">Pedido recibido</p>
         <h1 className="mt-5 font-display text-5xl">Gracias por tu compra</h1>
         <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
-          Recibimos tu pedido por {confirmation.total} y tu comprobante. Vamos a verificar el pago.
+          {confirmation.paidLater
+            ? `Recibimos tu pedido por ${confirmation.total}. Pagarás al retirarlo; te contactaremos para coordinar la entrega.`
+            : `Recibimos tu pedido por ${confirmation.total} y tu comprobante. Vamos a verificar el pago.`}
         </p>
         <p className="mt-4 text-xs text-muted-foreground">
           Número de pedido: <span className="text-foreground">{formatOrderNumber(confirmation.orderNumber, settings.site.orders.prefix)}</span>
@@ -190,12 +215,14 @@ function Pagar() {
             <legend className="mb-5 text-xs uppercase tracking-[0.25em] text-muted-foreground">
               1 · Tus datos
             </legend>
-            <CustomerFields profile={profile} />
+            <CustomerFields profile={profile} allowPickup onModeChange={setDeliveryMode} />
             <p className="text-sm text-muted-foreground">Correo de tu cuenta: {user.email}</p>
-            <label className="flex items-center gap-3 text-sm">
-              <input type="checkbox" name="save_profile" defaultChecked /> Guardar estos datos para
-              próximas compras
-            </label>
+            {!pickup && (
+              <label className="flex items-center gap-3 text-sm">
+                <input type="checkbox" name="save_profile" defaultChecked /> Guardar estos datos para
+                próximas compras
+              </label>
+            )}
             <div className="hidden" aria-hidden="true">
               <label>
                 No llenar
@@ -236,8 +263,17 @@ function Pagar() {
             {selectedMethod && (
               <div className="mt-5 bg-secondary p-6">
                 <p className="text-sm">
-                  Envía <span className="font-medium">{totalText}</span> por {selectedMethod.label}{" "}
-                  a:
+                  {selectedMethod.proofRequired ? (
+                    <>
+                      Envía <span className="font-medium">{totalText}</span> por{" "}
+                      {selectedMethod.label} a:
+                    </>
+                  ) : (
+                    <>
+                      Pagarás <span className="font-medium">{totalText}</span> con{" "}
+                      {selectedMethod.label} al recibir tu pedido. No necesitas comprobante.
+                    </>
+                  )}
                 </p>
                 <dl className="mt-4 space-y-2 text-sm">
                   {selectedMethod.details.map((d) => (
@@ -251,6 +287,7 @@ function Pagar() {
             )}
           </fieldset>
 
+          {selectedMethod?.proofRequired !== false && (
           <fieldset className="space-y-5">
             <legend className="mb-5 text-xs uppercase tracking-[0.25em] text-muted-foreground">
               3 · Comprobante
@@ -270,6 +307,7 @@ function Pagar() {
               />
             </div>
           </fieldset>
+          )}
 
           {formError && (
             <p role="alert" className="text-sm text-destructive">

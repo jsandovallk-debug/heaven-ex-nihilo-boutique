@@ -9,6 +9,9 @@ export interface ShippingCompany {
 }
 export interface DeliverySettings {
   homeEnabled: boolean;
+  pickupEnabled: boolean;
+  pickupLabel: string;
+  pickupAdvice: string;
   officeLabel: string;
   homeLabel: string;
   notesLabel: string;
@@ -17,6 +20,10 @@ export interface DeliverySettings {
 }
 export const DEFAULT_DELIVERY: DeliverySettings = {
   homeEnabled: true,
+  pickupEnabled: true,
+  pickupLabel: "Retiro en persona",
+  // The meeting point is the owner's to write; nothing is invented here.
+  pickupAdvice: "",
   officeLabel: "Retiro en oficina / agencia",
   homeLabel: "Entrega a domicilio / dirección particular",
   notesLabel: "Punto de referencia o notas",
@@ -40,6 +47,9 @@ export function parseDelivery(raw: unknown): DeliverySettings {
   }).filter((c, i, all) => all.findIndex((other) => other.id === c.id) === i) : DEFAULT_DELIVERY.carriers;
   return {
     homeEnabled: v["homeEnabled"] !== false,
+    pickupEnabled: v["pickupEnabled"] !== false,
+    pickupLabel: text(v["pickupLabel"], DEFAULT_DELIVERY.pickupLabel, 100) || DEFAULT_DELIVERY.pickupLabel,
+    pickupAdvice: text(v["pickupAdvice"], DEFAULT_DELIVERY.pickupAdvice, 500),
     officeLabel: text(v["officeLabel"], DEFAULT_DELIVERY.officeLabel, 100) || DEFAULT_DELIVERY.officeLabel,
     homeLabel: text(v["homeLabel"], DEFAULT_DELIVERY.homeLabel, 100) || DEFAULT_DELIVERY.homeLabel,
     notesLabel: text(v["notesLabel"], DEFAULT_DELIVERY.notesLabel, 100) || DEFAULT_DELIVERY.notesLabel,
@@ -59,6 +69,12 @@ export function deliveryProblem(settings: DeliverySettings): string | null {
   return null;
 }
 export function deliveryAvailable(settings: DeliverySettings, data: { delivery_mode: string; carrier_id: string }): boolean {
+  // In-person pickup involves no shipping company.
+  if (data.delivery_mode === "pickup") return settings.pickupEnabled;
   const modeOpen = data.delivery_mode === "home" ? settings.homeEnabled : data.delivery_mode === "office";
   return modeOpen && settings.carriers.some((c) => c.id === data.carrier_id && c.enabled);
+}
+export type DeliveryMode = "office" | "home" | "pickup";
+export function deliveryLabel(settings: DeliverySettings, mode: string): string {
+  return mode === "pickup" ? settings.pickupLabel : mode === "home" ? settings.homeLabel : settings.officeLabel;
 }
