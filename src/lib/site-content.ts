@@ -105,7 +105,19 @@ export interface SiteContent {
     buttonLabel: string;
     buttonTarget: "catalog" | "whatsapp";
   };
+  productPage: {
+    quantity: boolean;
+    careEnabled: boolean;
+    careTitle: string;
+    careBody: string;
+    relatedEnabled: boolean;
+    relatedTitle: string;
+    relatedCount: RelatedCount;
+  };
 }
+
+export const RELATED_COUNTS = [2, 3, 4] as const;
+export type RelatedCount = (typeof RELATED_COUNTS)[number];
 
 export const MAX_STEPS = 6;
 export const MAX_MESSAGES = 8;
@@ -200,6 +212,15 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     ],
     buttonLabel: "Explorar catálogo",
     buttonTarget: "catalog",
+  },
+  productPage: {
+    quantity: true,
+    careEnabled: true,
+    careTitle: "Cuidado de la prenda",
+    careBody: "Lava con agua fría y colores similares, con la prenda al revés.\nNo uses cloro ni blanqueador.\nSeca a la sombra y evita la secadora.\nNo planches directamente sobre el estampado.",
+    relatedEnabled: true,
+    relatedTitle: "También te puede interesar",
+    relatedCount: 4,
   },
   legal: {
     terms: {
@@ -309,6 +330,7 @@ export function parseSiteContent(raw: unknown): SiteContent {
   const footer = bag(root["footer"]);
   const legal = bag(root["legal"]);
   const about = bag(root["about"]);
+  const page = bag(root["productPage"]);
   const legalDocument = (key: LegalKey): LegalDocument => {
     const saved = bag(legal[key]);
     const fallback = d.legal[key];
@@ -446,6 +468,15 @@ export function parseSiteContent(raw: unknown): SiteContent {
         : d.about.pillars,
       buttonLabel: text(about["buttonLabel"], d.about.buttonLabel, 40),
       buttonTarget: about["buttonTarget"] === "whatsapp" ? "whatsapp" : "catalog",
+    },
+    productPage: {
+      quantity: flag(page["quantity"], d.productPage.quantity),
+      careEnabled: flag(page["careEnabled"], d.productPage.careEnabled),
+      careTitle: required(page["careTitle"], d.productPage.careTitle, 60),
+      careBody: text(page["careBody"], d.productPage.careBody, 2000),
+      relatedEnabled: flag(page["relatedEnabled"], d.productPage.relatedEnabled),
+      relatedTitle: required(page["relatedTitle"], d.productPage.relatedTitle, 60),
+      relatedCount: RELATED_COUNTS.find((n) => n === Number(page["relatedCount"])) ?? d.productPage.relatedCount,
     },
   };
 }

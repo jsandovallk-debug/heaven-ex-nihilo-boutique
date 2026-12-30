@@ -22,10 +22,25 @@ export function cartItemKey(item: Pick<CartItem, "variantId" | "designId">): str
   return item.designId ? `${item.variantId}:${item.designId}` : item.variantId;
 }
 
+/** Most units one cart line can hold; the order rules reject more. */
+export const MAX_LINE_QUANTITY = 50;
+
+/** How many more units of this size the cart can still take, given what it already holds. */
+export function addableQuantity(
+  items: CartItem[],
+  item: Pick<CartItem, "variantId" | "designId">,
+  stock: number,
+): number {
+  const sameSize = items.filter((i) => i.variantId === item.variantId);
+  const held = sameSize.reduce((sum, i) => sum + i.quantity, 0);
+  const line = sameSize.find((i) => cartItemKey(i) === cartItemKey(item))?.quantity ?? 0;
+  return Math.max(0, Math.min(stock - held, MAX_LINE_QUANTITY - line));
+}
+
 interface CartStore {
   items: CartItem[];
-  /** Returns false when the cart already holds every unit in stock. */
-  addItem: (item: Omit<CartItem, "quantity">) => boolean;
+  /** Adds the units asked for (one by default); false, adding nothing, when stock does not cover them. */
+  addItem: (item: Omit<CartItem, "quantity">, units?: number) => boolean;
   updateQuantity: (variantId: string, quantity: number) => void;
   removeItem: (variantId: string) => void;
   clearCart: () => void;
@@ -36,13 +51,13 @@ export const useCartStore = create<CartStore>()(
     (set, get) => ({
       items: [],
 
-      addItem: (item) => {
+      addItem: (item, units = 1) => {
         const existing = get().items.find((i) => cartItemKey(i) === cartItemKey(item));
         const totalForSize = get()
           .items.filter((i) => i.variantId === item.variantId)
           .reduce((sum, i) => sum + i.quantity, 0);
-        const quantity = (existing?.quantity ?? 0) + 1;
-        if (totalForSize + 1 > item.maxQuantity) return false;
+        const quantity = (existing?.quantity ?? 0) + units;
+        if (!Number.isInteger(units) || units < 1 || totalForSize + units > item.maxQuantity) return false;
         set({
           items: existing
             ? get().items.map((i) =>

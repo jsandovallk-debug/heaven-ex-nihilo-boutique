@@ -4,9 +4,14 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { BRAND_NAME } from "@/lib/brand";
 import { imageUrl } from "@/lib/catalog";
-import { productQueryOptions, settingsQueryOptions } from "@/lib/catalog-queries";
+import {
+  productQueryOptions,
+  productsQueryOptions,
+  settingsQueryOptions,
+} from "@/lib/catalog-queries";
 import { formatPrice } from "@/lib/format";
-import { useCartStore } from "@/stores/cartStore";
+import { addableQuantity, useCartStore } from "@/stores/cartStore";
+import { ProductCare, QuantityPicker, RelatedProducts } from "@/components/ProductExtras";
 import { VariantSelector } from "@/components/VariantSelector";
 import { imagesForColor, variantsForColor } from "@/lib/product-variants";
 import { ProductImageZoom } from "@/components/ProductImageZoom";
@@ -17,6 +22,7 @@ export const Route = createFileRoute("/product/$handle")({
     const [product, settings] = await Promise.all([
       context.queryClient.ensureQueryData(productQueryOptions(params.handle)),
       context.queryClient.ensureQueryData(settingsQueryOptions),
+      context.queryClient.ensureQueryData(productsQueryOptions),
     ]);
     if (!product) throw notFound();
     return {
@@ -68,9 +74,13 @@ function ProductPage() {
 }
 
 function ProductDetails({ handle }: { handle: string }) {
-  const showZoom = useSettings().site.catalogView.zoom;
+  const { site } = useSettings();
+  const showZoom = site.catalogView.zoom;
+  const page = site.productPage;
   const { data: product } = useSuspenseQuery(productQueryOptions(handle));
   const addItem = useCartStore((state) => state.addItem);
+  const cartItems = useCartStore((state) => state.items);
+  const [units, setUnits] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [imageIndex, setImageIndex] = useState(0);
   const [chosenColor, setChosenColor] = useState<string | null>(null);
@@ -84,21 +94,34 @@ function ProductDetails({ handle }: { handle: string }) {
   const selected = onlyVariant ?? colorVariants.find((v) => v.id === selectedId);
   const mainImage = images[imageIndex] ?? images[0];
   const allSoldOut = variants.every((v) => v.stock === 0);
+  const canAdd = selected
+    ? addableQuantity(cartItems, { variantId: selected.id }, selected.stock)
+    : 0;
+  const quantity = page.quantity ? Math.max(1, Math.min(units, canAdd)) : 1;
 
   const handleAdd = () => {
     if (!selected) return;
-    const added = addItem({
-      variantId: selected.id,
-      handle: product.handle,
-      title: product.title,
-      size: selected.size,
-      color: selected.color ?? "",
-      price: product.price,
-      image: mainImage ? imageUrl(mainImage.path) : null,
-      maxQuantity: selected.stock,
-    });
-    if (added) toast.success(`${product.title} agregado al carrito`);
-    else toast.error("Ya tienes en el carrito todas las unidades disponibles.");
+    const added = addItem(
+      {
+        variantId: selected.id,
+        handle: product.handle,
+        title: product.title,
+        size: selected.size,
+        color: selected.color ?? "",
+        price: product.price,
+        image: mainImage ? imageUrl(mainImage.path) : null,
+        maxQuantity: selected.stock,
+      },
+      quantity,
+    );
+    if (added) {
+      toast.success(
+        quantity > 1
+          ? `${quantity} × ${product.title} agregados al carrito`
+          : `${product.title} agregado al carrito`,
+      );
+      setUnits(1);
+    } else toast.error("Ya tienes en el carrito todas las unidades disponibles.");
   };
 
   return (
@@ -160,9 +183,21 @@ function ProductDetails({ handle }: { handle: string }) {
             {product.description}
           </p>
 
-          <VariantSelector variants={variants} color={color} selectedId={selected?.id ?? null}
-            onColor={(value) => { setChosenColor(value); setSelectedId(null); setImageIndex(0); }}
-            onVariant={setSelectedId} />
+          <VariantSelector
+            variants={variants}
+            color={color}
+            selectedId={selected?.id ?? null}
+            onColor={(value) => {
+              setChosenColor(value);
+              setSelectedId(null);
+              setImageIndex(0);
+              setUnits(1);
+            }}
+            onVariant={(id) => {
+              setSelectedId(id);
+              setUnits(1);
+            }}
+          />
 
           {selected && selected.stock > 0 && selected.stock <= 3 && (
             <p className="mt-4 text-xs text-muted-foreground">
@@ -180,12 +215,16 @@ function ProductDetails({ handle }: { handle: string }) {
             </Link>
           )}
 
+          {!product.workshopOnly && page.quantity && selected && selected.stock > 0 && (
+            <QuantityPicker value={quantity} max={canAdd} onChange={setUnits} />
+          )}
+
           {!product.workshopOnly && (
             <button
               type="button"
               onClick={handleAdd}
               disabled={allSoldOut || !selected || selected.stock === 0}
-              className="mt-10 inline-flex h-13 w-full items-center justify-center bg-primary text-xs uppercase tracking-[0.25em] text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50 sm:max-w-sm"
+              className="mt-6 inline-flex h-13 w-full items-center justify-center bg-primary text-xs uppercase tracking-[0.25em] text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50 sm:max-w-sm"
             >
               {allSoldOut || selected?.stock === 0
                 ? "Agotado"
@@ -194,8 +233,15 @@ function ProductDetails({ handle }: { handle: string }) {
                   : "Agregar al carrito"}
             </button>
           )}
+
+          {page.careEnabled && page.careBody && (
+            <ProductCare title={page.careTitle} body={page.careBody} />
+          )}
         </div>
       </div>
+      {page.relatedEnabled && (
+        <RelatedProducts product={product} title={page.relatedTitle} count={page.relatedCount} />
+      )}
     </section>
   );
 }
