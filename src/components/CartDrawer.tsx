@@ -11,7 +11,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { formatPrice } from "@/lib/format";
-import { cartItemKey, cartTotal, useCartStore } from "@/stores/cartStore";
+import { addableQuantity, cartItemKey, cartTotal, useCartStore } from "@/stores/cartStore";
 
 export function CartDrawer() {
   const [isOpen, setIsOpen] = useState(false);
@@ -103,7 +103,7 @@ export function CartDrawer() {
                           size="icon"
                           className="size-7 rounded-none"
                           aria-label="Agregar uno"
-                          disabled={item.quantity >= item.maxQuantity}
+                          disabled={addableQuantity(items, item, item.maxQuantity) < 1}
                           onClick={() => updateQuantity(cartItemKey(item), item.quantity + 1)}
                         >
                           <Plus className="size-3" />

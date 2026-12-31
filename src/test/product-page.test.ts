@@ -34,6 +34,29 @@ describe("quantity on the product page", () => {
   });
 });
 
+describe("quantity inside the cart", () => {
+  beforeEach(() => useCartStore.setState({ items: [] }));
+
+  it("stops the plus button when another line of the same size holds the remaining stock", () => {
+    useCartStore.getState().addItem(line, 2);
+    useCartStore.getState().addItem({ ...line, designId: "d1" }, 3);
+    const plain = useCartStore.getState().items[0]!;
+    expect(addableQuantity(useCartStore.getState().items, plain, plain.maxQuantity)).toBe(0);
+    useCartStore.getState().updateQuantity("v1", 3);
+    expect(useCartStore.getState().items[0]?.quantity).toBe(2);
+  });
+
+  it("never lets one line pass 50 units, even with more stock", () => {
+    const big = { ...line, maxQuantity: 80 };
+    expect(useCartStore.getState().addItem(big, 50)).toBe(true);
+    expect(useCartStore.getState().addItem(big, 1)).toBe(false);
+    useCartStore.getState().updateQuantity("v1", 60);
+    const held = useCartStore.getState().items[0]!;
+    expect(held.quantity).toBe(50);
+    expect(addableQuantity(useCartStore.getState().items, held, held.maxQuantity)).toBe(0);
+  });
+});
+
 describe("suggested garments", () => {
   const current = garment("actual", { collectionId: "c1" });
   const all = [

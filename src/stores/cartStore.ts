@@ -57,7 +57,13 @@ export const useCartStore = create<CartStore>()(
           .items.filter((i) => i.variantId === item.variantId)
           .reduce((sum, i) => sum + i.quantity, 0);
         const quantity = (existing?.quantity ?? 0) + units;
-        if (!Number.isInteger(units) || units < 1 || totalForSize + units > item.maxQuantity) return false;
+        if (
+          !Number.isInteger(units) ||
+          units < 1 ||
+          totalForSize + units > item.maxQuantity ||
+          quantity > MAX_LINE_QUANTITY
+        )
+          return false;
         set({
           items: existing
             ? get().items.map((i) =>
@@ -80,6 +86,7 @@ export const useCartStore = create<CartStore>()(
                   ...i,
                   quantity: Math.min(
                     quantity,
+                    MAX_LINE_QUANTITY,
                     Math.max(
                       1,
                       i.maxQuantity -
