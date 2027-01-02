@@ -13,6 +13,7 @@ import { formatPrice } from "@/lib/format";
 import { addableQuantity, useCartStore } from "@/stores/cartStore";
 import { ProductCare, QuantityPicker, RelatedProducts } from "@/components/ProductExtras";
 import { VariantSelector } from "@/components/VariantSelector";
+import { SizeGuide } from "@/components/SizeGuide";
 import { imagesForColor, variantsForColor } from "@/lib/product-variants";
 import { ProductImageZoom } from "@/components/ProductImageZoom";
 import { useSettings } from "@/hooks/useSettings";
@@ -198,6 +199,10 @@ function ProductDetails({ handle }: { handle: string }) {
               setUnits(1);
             }}
           />
+
+          {page.sizeGuideEnabled && page.sizeTable.rows.length > 0 && (
+            <SizeGuide label={page.sizeGuideLabel} title={page.sizeGuideTitle} note={page.sizeGuideNote} table={page.sizeTable} />
+          )}
 
           {selected && selected.stock > 0 && selected.stock <= 3 && (
             <p className="mt-4 text-xs text-muted-foreground">

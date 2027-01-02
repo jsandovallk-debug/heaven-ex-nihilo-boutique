@@ -1,6 +1,7 @@
 import { DeliveryFields } from "@/components/DeliveryFields";
 import { AboutFields } from "@/components/AboutFields";
 import { ProductPageFields } from "@/components/ProductPageFields";
+import { SizeGuideFields } from "@/components/SizeGuideFields";
 import { useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -319,6 +320,7 @@ function SettingsForm({
         <TabsContent value="catalogo" className="mt-8 space-y-12">
           <CatalogViewFields site={draft.site} onChange={setSite} />
           <ProductPageFields site={draft.site} onChange={setSite} />
+          <SizeGuideFields site={draft.site} onChange={setSite} />
         </TabsContent>
         <TabsContent value="pedidos" className="mt-8 space-y-12">
           <OrderFields site={draft.site} onChange={setSite} />

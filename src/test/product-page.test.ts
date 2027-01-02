@@ -86,3 +86,23 @@ describe("editable product page settings", () => {
     expect(parseSiteContent({ productPage: { relatedCount: 99, careTitle: "" } }).productPage).toMatchObject({ relatedCount: 4, careTitle: DEFAULT_SITE_CONTENT.productPage.careTitle });
   });
 });
+
+describe("size guide", () => {
+  const fallback = DEFAULT_SITE_CONTENT.productPage.sizeTable;
+
+  it("keeps the saved chart, dropping untitled columns and unnamed sizes", () => {
+    const saved = parseSiteContent({
+      productPage: { sizeTable: { columns: ["Talla", "", "Largo"], rows: [["S", "x", 70], ["", "y", "72"], ["M"]] } },
+    }).productPage.sizeTable;
+    expect(saved).toEqual({ columns: ["Talla", "Largo"], rows: [["S", "70"], ["M", ""]] });
+  });
+
+  it("falls back to the default chart when the saved one is unusable", () => {
+    expect(parseSiteContent({ productPage: { sizeTable: { columns: ["Talla"], rows: [["S"]] } } }).productPage.sizeTable).toEqual(fallback);
+    expect(parseSiteContent({ productPage: { sizeTable: "mal" } }).productPage.sizeTable).toEqual(fallback);
+  });
+
+  it("lets the owner leave the chart without sizes, which hides the guide", () => {
+    expect(parseSiteContent({ productPage: { sizeTable: { columns: ["Talla", "Pecho"], rows: [] } } }).productPage.sizeTable.rows).toEqual([]);
+  });
+});

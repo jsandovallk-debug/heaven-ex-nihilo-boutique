@@ -1,5 +1,6 @@
 import { DEFAULT_DELIVERY, parseDelivery, deliveryProblem, type DeliverySettings } from "./delivery";
 import type { Product } from "./catalog";
+import { parseSizeTable, type SizeTable } from "./size-guide";
 import {
   DEFAULT_CATALOG_VIEW, DEFAULT_NAV, DEFAULT_ORDER_TEXTS, DEFAULT_PRICE_STYLE, DEFAULT_SEO, DEFAULT_THEME,
   DEFAULT_WHATSAPP, DEFAULT_WORKSHOP_PAGE, DEFAULT_WORKSHOP_RULES, cleanPrefix, isSafeLink, parseCatalogView, themeProblem,
@@ -113,6 +114,11 @@ export interface SiteContent {
     relatedEnabled: boolean;
     relatedTitle: string;
     relatedCount: RelatedCount;
+    sizeGuideEnabled: boolean;
+    sizeGuideLabel: string;
+    sizeGuideTitle: string;
+    sizeGuideNote: string;
+    sizeTable: SizeTable;
   };
 }
 
@@ -221,6 +227,19 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     relatedEnabled: true,
     relatedTitle: "También te puede interesar",
     relatedCount: 4,
+    sizeGuideEnabled: true,
+    sizeGuideLabel: "Guía de tallas",
+    sizeGuideTitle: "Guía de tallas",
+    sizeGuideNote: "Medidas de la prenda en plano, en centímetros. Pueden variar entre 1 y 2 cm.\nCompara con una prenda tuya que te quede bien.",
+    sizeTable: {
+      columns: ["Talla", "Pecho (cm)", "Largo (cm)", "Hombro (cm)"],
+      rows: [
+        ["S", "54", "70", "50"],
+        ["M", "57", "72", "52"],
+        ["L", "60", "74", "54"],
+        ["XL", "63", "76", "56"],
+      ],
+    },
   },
   legal: {
     terms: {
@@ -477,6 +496,11 @@ export function parseSiteContent(raw: unknown): SiteContent {
       relatedEnabled: flag(page["relatedEnabled"], d.productPage.relatedEnabled),
       relatedTitle: required(page["relatedTitle"], d.productPage.relatedTitle, 60),
       relatedCount: RELATED_COUNTS.find((n) => n === Number(page["relatedCount"])) ?? d.productPage.relatedCount,
+      sizeGuideEnabled: flag(page["sizeGuideEnabled"], d.productPage.sizeGuideEnabled),
+      sizeGuideLabel: required(page["sizeGuideLabel"], d.productPage.sizeGuideLabel, 40),
+      sizeGuideTitle: required(page["sizeGuideTitle"], d.productPage.sizeGuideTitle, 60),
+      sizeGuideNote: text(page["sizeGuideNote"], d.productPage.sizeGuideNote, 600),
+      sizeTable: parseSizeTable(page["sizeTable"], d.productPage.sizeTable),
     },
   };
 }
